@@ -1,0 +1,20 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+	"html": {
+		"experimentalFullSupportEnabled": true,
+		"formatter": { "enabled": true }
+	},
+	"css": {
+		"parser": { "tailwindDirectives": true }
+	},
+	"files": {
+		"includes": [
+			"**",
+			"!**/*.generated.js",
+			"!**/*.svg",
+			"!!**/dist",
+			"!!**/.turbo",
+			"!!**/.astro"
+		]
+	}
+}

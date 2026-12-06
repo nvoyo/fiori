@@ -1,0 +1,10 @@
+{
+	"files": [],
+	"compilerOptions": {
+		"paths": {
+			"@fiori/web/*": ["./apps/web/src/*"],
+			"@fiori/ui/*": ["./packages/ui/src/*"],
+			"@fiori/content/*": ["./packages/content/src/*"]
+		}
+	}
+}

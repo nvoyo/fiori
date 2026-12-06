@@ -1,0 +1,16 @@
+---
+interface Props {
+	title: string;
+	count?: number;
+}
+
+const { title, count = 0 } = Astro.props;
+---
+
+<section class="rounded-xl border border-slate-200 p-6 dark:border-slate-700">
+	<h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
+		{title}
+	</h2>
+	<p class="mt-1 text-sm text-slate-500">count = {count}</p>
+	<slot />
+</section>
