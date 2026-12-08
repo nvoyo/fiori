@@ -1,0 +1,21 @@
+{
+	"name": "@fiori/i18n",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./messages": "./src/paraglide/messages.js",
+		"./runtime": "./src/paraglide/runtime.js",
+		"./project.inlang": "./project.inlang"
+	},
+	"devDependencies": {
+		"@inlang/paraglide-js": "^3.5.0",
+		"@inlang/plugin-message-format": "^4.5.0",
+		"@inlang/cli": "^3.8.0"
+	},
+	"scripts": {
+		"machine-translate": "inlang machine translate --provider gt --project project.inlang",
+		"build": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations",
+		"check:i18n": "inlang check --project ./project.inlang"
+	}
+}

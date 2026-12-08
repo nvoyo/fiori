@@ -7,14 +7,26 @@
 	"css": {
 		"parser": { "tailwindDirectives": true }
 	},
+	"linter": {
+		"rules": {
+			"suspicious": {
+				"noDocumentCookie": "off"
+			}
+		}
+	},
 	"files": {
 		"includes": [
 			"**",
 			"!**/*.generated.js",
 			"!**/*.svg",
+			"!!**/*.md",
+			"!!**/*.mdx",
 			"!!**/dist",
 			"!!**/.turbo",
-			"!!**/.astro"
+			"!!**/.astro",
+			"!!**/src/paraglide",
+			"!!**/project.inlang/cache",
+			"!!**/.vscode"
 		]
 	}
 }

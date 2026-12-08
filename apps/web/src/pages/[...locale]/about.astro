@@ -1,0 +1,36 @@
+---
+import { getCollection, render } from "astro:content";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import Layout from "@fiori/web/layouts/BlogPost.astro";
+
+export function getStaticPaths() {
+	return locales.map((locale) =>
+		locale === baseLocale
+			? { params: { locale: undefined } }
+			: { params: { locale } },
+	);
+}
+
+const defaultLocale = baseLocale;
+const locale = Astro.currentLocale ?? defaultLocale;
+
+// 正文来自 pages collection（单文件多语言），缺失则回退默认语言
+const pages = await getCollection("pages");
+const byId = new Map(pages.map((page) => [page.id, page]));
+const page = byId.get(`${locale}/about`) ?? byId.get(`${defaultLocale}/about`);
+
+if (!page) {
+	throw new Error(
+		`[about] 缺少 content 条目：${locale}/about 与 ${defaultLocale}/about 都不存在`,
+	);
+}
+
+const { Content } = await render(page);
+const isFallback = page.data.translated === false;
+---
+
+<Layout {...page.data}>
+	{isFallback && <p class="fallback-notice">{m.post_fallback_notice()}</p>}
+	<Content />
+</Layout>

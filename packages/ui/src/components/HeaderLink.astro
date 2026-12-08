@@ -1,15 +1,38 @@
 ---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { baseLocale } from "@fiori/i18n/runtime";
 import type { HTMLAttributes } from "astro/types";
 
 type Props = HTMLAttributes<"a">;
 
 const { href, class: className, ...props } = Astro.props;
-const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL, "");
-const subpath = pathname.match(/[^/]+/g);
-const isActive = href === pathname || href === `/${subpath?.[0] || ""}`;
+
+// 当前语言前缀由 Astro 的 i18n 路由决定（defaultLocale 不前缀）
+const locale = Astro.currentLocale ?? baseLocale;
+
+const localizedHref =
+	typeof href === "string" && href.startsWith("/")
+		? getRelativeLocaleUrl(locale, href.slice(1))
+		: href;
+
+// 高亮判断永远用「去掉语言前缀」的路径，/zh/blog 和 /blog 都算 blog 页
+const pathname =
+	Astro.url.pathname.slice(import.meta.env.BASE_URL.length - 1) || "/";
+const prefix = locale ? `/${locale}` : "";
+const unprefixed =
+	prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`))
+		? pathname.slice(prefix.length) || "/"
+		: pathname;
+
+const subpath = unprefixed.match(/[^/]+/g);
+const isActive = href === unprefixed || href === `/${subpath?.[0] || ""}`;
 ---
 
-<a href={href} class:list={[className, { active: isActive }]} {...props}>
+<a
+	href={localizedHref}
+	class:list={[className, { active: isActive }]}
+	{...props}
+>
 	<slot aria-label="slot" />
 </a>
 <style>

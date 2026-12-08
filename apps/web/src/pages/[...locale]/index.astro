@@ -1,0 +1,100 @@
+---
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import BaseHead from "@fiori/web/components/BaseHead.astro";
+import Footer from "@fiori/web/components/Footer.astro";
+import Header from "@fiori/web/components/Header.astro";
+
+export function getStaticPaths() {
+	return locales.map((locale) =>
+		locale === baseLocale
+			? { params: { locale: undefined } }
+			: { params: { locale } },
+	);
+}
+
+const locale = Astro.currentLocale ?? baseLocale;
+---
+
+<!doctype html>
+<html lang={locale}>
+	<head>
+		<BaseHead title={m.site_title()} description={m.site_description()} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>{m.home_hero_title()}</h1>
+			<p>
+				<Fragment
+					set:html={m.home_intro({
+						astroLink: `<a href="https://astro.build/">Astro</a>`,
+					})}
+				/>
+			</p>
+			<p>
+				<Fragment
+					set:html={m.home_config({
+						configFile: "<code>astro.config.mjs</code>",
+						integrationsLink: `<a href="https://astro.build/integrations">Astro Integrations</a>`,
+					})}
+				/>
+			</p>
+			<p>{m.home_ideas()}</p>
+			<ul>
+				<li>
+					<Fragment
+						set:html={m.home_idea_1({
+							file: "<code>src/pages/[...locale]/index.astro</code>",
+						})}
+					/>
+				</li>
+				<li>
+					<Fragment
+						set:html={m.home_idea_2({
+							file: "<code>apps/web/src/components/Header.astro</code>",
+						})}
+					/>
+				</li>
+				<li>
+					<Fragment
+						set:html={m.home_idea_3({
+							file: "<code>apps/web/src/components/Footer.astro</code>",
+						})}
+					/>
+				</li>
+				<li>
+					<Fragment
+						set:html={m.home_idea_4({
+							file: "<code>packages/content/src/posts/</code>",
+						})}
+					/>
+				</li>
+				<li>
+					<Fragment
+						set:html={m.home_idea_5({
+							file: "<code>apps/web/src/layouts/BlogPost.astro</code>",
+						})}
+					/>
+				</li>
+			</ul>
+			<p>
+				<Fragment
+					set:html={m.home_outro({
+						docsLink: `<a href="https://docs.astro.build/">read the docs</a>`,
+						discordLink: `<a href="https://astro.build/chat">join us on Discord</a>`,
+					})}
+				/>
+			</p>
+			<p>
+				<Fragment
+					set:html={m.home_promo({
+						templateLink: `<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a>`,
+						authorLink: `<a href="https://twitter.com/Charca">Maxi Ferreira</a>`,
+					})}
+				/>
+			</p>
+		</main>
+		<Footer />
+	</body>
+</html>

@@ -1,21 +1,42 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
 import BaseHead from "@fiori/web/components/BaseHead.astro";
 import Footer from "@fiori/web/components/Footer.astro";
 import FormattedDate from "@fiori/web/components/FormattedDate.astro";
 import Header from "@fiori/web/components/Header.astro";
-import { SITE_DESCRIPTION, SITE_TITLE } from "@fiori/web/consts";
+import { groupBySlug, pickVersion } from "@fiori/web/lib/blog";
 
-const posts = (await getCollection("blog")).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+export function getStaticPaths() {
+	return locales.map((locale) =>
+		locale === baseLocale
+			? { params: { locale: undefined } }
+			: { params: { locale } },
+	);
+}
+
+const defaultLocale = baseLocale;
+const locale = Astro.currentLocale ?? defaultLocale;
+const prefix = locale === defaultLocale ? "" : `/${locale}`;
+
+// 每个 slug 都出现在列表里；本语言缺失时回退默认语言并打「未翻译」标
+const posts = [...groupBySlug(await getCollection("blog"))]
+	.map(([slug, versions]) => {
+		const picked = pickVersion(versions, locale, defaultLocale);
+		return picked && { slug, ...picked };
+	})
+	.filter((post) => post !== undefined)
+	.sort(
+		(a, b) => b.entry.data.pubDate.valueOf() - a.entry.data.pubDate.valueOf(),
+	);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={m.site_title()} description={m.site_description()} />
 		<style>
 		main {
 			width: 960px;
@@ -69,6 +90,12 @@ const posts = (await getCollection("blog")).sort(
 		ul a:hover img {
 			box-shadow: var(--box-shadow);
 		}
+		.translation-missing {
+			display: inline-block;
+			margin-top: 0.35em;
+			font-size: 0.75em;
+			opacity: 0.6;
+		}
 		@media (max-width: 720px) {
 			ul {
 				gap: 0.5em;
@@ -91,21 +118,26 @@ const posts = (await getCollection("blog")).sort(
 		<main>
 			<section>
 				<ul>
-					{posts.map((post) => (
+					{posts.map(({ slug, entry, isFallback }) => (
 						<li>
-							<a href={`/blog/${post.id}/`}>
-								{post.data.heroImage && (
+							<a href={`${prefix}/blog/${slug}/`}>
+								{entry.data.heroImage && (
 									<Image
 										width={720}
 										height={360}
-										src={post.data.heroImage}
+										src={entry.data.heroImage}
 										alt=""
 									/>
 								)}
-								<h4 class="title">{post.data.title}</h4>
+								<h4 class="title">{entry.data.title}</h4>
 								<p class="date">
-									<FormattedDate date={post.data.pubDate} />
+									<FormattedDate date={entry.data.pubDate} />
 								</p>
+								{isFallback && (
+									<span class="translation-missing">
+										{m.post_untranslated()}
+									</span>
+								)}
 							</a>
 						</li>
 					))}

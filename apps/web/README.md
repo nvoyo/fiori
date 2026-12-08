@@ -1,63 +1,58 @@
-# Astro Starter Kit: Blog
+# @fiori/web
 
-```sh
-pnpm create astro@latest -- --template blog
-```
+Astro 站点本身。路由、布局、组件都在这里；文案在 `@fiori/i18n`，正文在 `@fiori/content`。
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-Features:
-
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
+## 目录
 
 ```text
-├── public/
+apps/web/
+├── public/                 # favicon 等原样拷贝的静态资源
 ├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
+│   ├── assets/fonts/       # Atkinson 字体（astro:assets 的 Font 用）
+│   ├── components/         # 站点专属组件
+│   │   ├── BaseHead.astro  # <head>：SEO / hreflang / LocaleGuard
+│   │   ├── Footer.astro
+│   │   ├── FormattedDate.astro
+│   │   └── Header.astro
+│   ├── layouts/BlogPost.astro
+│   ├── lib/blog.ts         # slug 分组 + 语言回退（列表页和详情页共用）
+│   ├── pages/
+│   │   ├── [...locale]/    # 所有页面都在这一层，defaultLocale 不带前缀
+│   │   │   ├── index.astro
+│   │   │   ├── about.astro
+│   │   │   └── blog/{index,[...slug]}.astro
+│   │   └── rss.xml.js
+│   ├── styles/global.css
+│   ├── content.config.ts   # re-export @fiori/content 的 collections
+│   └── middleware.ts       # 把当前 locale 注入 paraglide
 ├── astro.config.mjs
-├── README.md
-├── package.json
 └── tsconfig.json
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## 语言
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+`locales` / `defaultLocale` 只有一个真源：`packages/i18n/project.inlang/settings.json`。
 
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
+- 路由：`[...locale]` 动态段，`defaultLocale` 不加前缀（`prefixDefaultLocale: false`）。
+- 文案：`m.xxx()` 来自 paraglide，编译期生成，类型安全。
+- 正文：`@fiori/content` 的 loader 把一个 md 文件展开成「语言数」个 entry。
+- 切换：`LocaleToggle.vue` 写 cookie，`LocaleGuard.astro` 在下次访问无前缀 URL 时跳回。
+- 缺译文：回退 `defaultLocale` 并显示「本文暂无 xx 译文」提示。
 
-Any static assets, like images, can be placed in the `public/` directory.
+加一门语言只需改 `settings.json` 的 `locales`，然后补 `messages/<locale>.json`。
 
-## 🧞 Commands
+## 命令
 
-All commands are run from the root of the project, from a terminal:
+```sh
+pnpm dev                       # astro dev --background
+pnpm exec astro dev status     # 查看后台 dev server
+pnpm exec astro dev logs       # 看日志
+pnpm exec astro dev stop       # 停掉
+pnpm build                     # 输出到 dist/
+pnpm preview
+```
 
-| Command                | Action                                           |
-| :--------------------- | :----------------------------------------------- |
-| `pnpm install`         | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+## 说明
 
-## 👀 Want to learn more?
-
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
-## Credit
-
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+- `apps/web/AGENTS.md` 要求 dev server 用 `--background` 启动。
+- 0 引用的 `src/consts.ts` 已删除，站点名/描述改由 `m.site_title()` / `m.site_description()` 提供。

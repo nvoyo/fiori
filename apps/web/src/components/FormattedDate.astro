@@ -1,13 +1,18 @@
 ---
+import { baseLocale } from "@fiori/i18n/runtime";
+
 interface Props {
 	date: Date;
 }
 
 const { date } = Astro.props;
+
+// 用浏览器/Node 自带的 Intl 数据，加语言不用维护映射表
+const locale = Astro.currentLocale ?? baseLocale;
 ---
 
 <time datetime={date.toISOString()}>
-	{date.toLocaleDateString("en-us", {
+	{date.toLocaleDateString(locale, {
 		year: "numeric",
 		month: "short",
 		day: "numeric",

@@ -1,0 +1,6 @@
+# inlang / paraglide 的本地缓存，随时可以重新生成
+project.inlang/cache/
+project.inlang/.lix/
+
+# paraglide 编译产物（由 `pnpm build` 生成）
+src/paraglide/

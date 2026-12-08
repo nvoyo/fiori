@@ -1,6 +1,6 @@
 {
 	"extends": "astro/tsconfigs/base",
-	"include": ["src/**/*"],
+	"include": ["src/**/*", "../../apps/web/src/lib/i18n.ts"],
 	"exclude": ["node_modules"],
 	"compilerOptions": {
 		"types": ["astro/client"]

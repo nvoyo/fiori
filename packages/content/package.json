@@ -5,14 +5,16 @@
 	"type": "module",
 	"exports": {
 		"./config": "./src/config.ts",
-		"./blog/*": "./src/blog/*",
-		"./tailwind.css": "./tailwind.css"
+		"./posts/*": "./src/posts/*",
+		"./pages/*": "./src/pages/*",
+		"./tailwind.css": "./tailwind.css",
+		"./assets/*": "./assets/*"
 	},
 	"devDependencies": {
 		"astro": "^7.4.14",
 		"typescript": "^6.0.3"
 	},
-	"dependencies": {
-		"@fiori/ui": "workspace:*"
+	"scripts": {
+		"typecheck": "tsc --noEmit -p tsconfig.json"
 	}
 }

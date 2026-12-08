@@ -1,6 +1,8 @@
 ---
 import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale } from "@fiori/i18n/runtime";
 import BaseHead from "@fiori/web/components/BaseHead.astro";
 import Footer from "@fiori/web/components/Footer.astro";
 import FormattedDate from "@fiori/web/components/FormattedDate.astro";
@@ -9,9 +11,19 @@ import Header from "@fiori/web/components/Header.astro";
 type Props = CollectionEntry<"blog">["data"];
 
 const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+
+// Astro.currentLocale 只在组件作用域有效，不能从模块顶层导出
+const locale = Astro.currentLocale ?? baseLocale;
+
+const formatDate = (date: Date) =>
+	date.toLocaleDateString(locale, {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+	});
 ---
 
-<html lang="en">
+<html lang={locale}>
 	<head>
 		<BaseHead title={title} description={description} />
 		<style>
@@ -70,7 +82,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 							<FormattedDate date={pubDate} />
 							{updatedDate && (
 								<div class="last-updated-on">
-									Last updated on <FormattedDate date={updatedDate} />
+									{m.post_last_updated({ date: formatDate(updatedDate) })}
 								</div>
 							)}
 						</div>

@@ -1,0 +1,56 @@
+---
+/**
+ * LocaleGuard —— 把「上次选的语言」变成「下次进来还是这个语言」。
+ *
+ * 静态站点没有运行时中间件，所以只能在浏览器里做，而且必须在 <head>
+ * 里同步执行（is:inline，非 module、非 defer），否则会先闪默认语言。
+ *
+ * 规则：
+ *   1. URL 带语言前缀（/zh/...）→ 把前缀写进 cookie，记住用户的选择。
+ *   2. URL 不带前缀（/...）且 cookie 里是别的语言 → 立刻跳到 /<locale>/...
+ *   3. cookie 是默认语言或不存在 → 什么都不做（爬虫不带 cookie，SEO 安全）。
+ */
+interface Props {
+	/** 来自 @fiori/i18n/runtime，不要在这里重复写死 */
+	defaultLocale: string;
+	locales: readonly string[];
+	/** cookie 名，和 LocaleToggle.vue 里保持一致 */
+	cookieName?: string;
+}
+
+const { defaultLocale, locales, cookieName = "fiori-locale" } = Astro.props;
+
+// 注意：不能用 define:vars + 模板字符串 —— Astro 不会把 `${}` 当表达式求值，
+// 会把反引号原样输出。必须先在这里拼好字符串，再用 set:html 注入。
+const source = `(function () {
+  var COOKIE = ${JSON.stringify(cookieName)};
+  var DEFAULT = ${JSON.stringify(defaultLocale)};
+  var LOCALES = ${JSON.stringify(locales)};
+
+  function read() {
+    var hit = document.cookie.match(new RegExp("(?:^|; )" + COOKIE + "=([^;]*)"));
+    return hit ? decodeURIComponent(hit[1]) : null;
+  }
+  function write(locale) {
+    document.cookie = COOKIE + "=" + encodeURIComponent(locale) +
+      "; path=/; max-age=31536000; samesite=lax";
+  }
+
+  var path = location.pathname;
+  var first = path.split("/")[1] || "";
+  var hasPrefix = LOCALES.indexOf(first) !== -1 && first !== DEFAULT;
+
+  if (hasPrefix) {
+    if (read() !== first) write(first);
+    return;
+  }
+
+  var saved = read();
+  if (!saved || saved === DEFAULT || LOCALES.indexOf(saved) === -1) return;
+
+  var rest = path.replace(/^\\/+/, "");
+  location.replace("/" + saved + "/" + rest + location.search + location.hash);
+})();`;
+---
+
+{locales.length > 1 && <script is:inline set:html={source} />}

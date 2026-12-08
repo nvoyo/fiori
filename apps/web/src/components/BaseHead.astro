@@ -3,8 +3,12 @@
 // all pages through the use of the <BaseHead /> component.
 import "../styles/global.css";
 import { Font } from "astro:assets";
-import FallbackImage from "@fiori/web/assets/blog-placeholder-1.jpg";
-import { SITE_TITLE } from "@fiori/web/consts";
+import { getAbsoluteLocaleUrl, pathHasLocale } from "astro:i18n";
+import { ClientRouter } from "astro:transitions";
+import FallbackImage from "@fiori/content/assets/blog-placeholder-1.jpg";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import LocaleGuard from "@fiori/ui/components/LocaleGuard.astro";
 import type { ImageMetadata } from "astro";
 
 interface Props {
@@ -16,6 +20,13 @@ interface Props {
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 const { title, description, image = FallbackImage } = Astro.props;
+
+const defaultLocale = baseLocale;
+// 只有当前页面确实带语言前缀时才剥掉，否则 /zh 会被误删
+const cleanPath = pathHasLocale(Astro.url.pathname)
+	? Astro.url.pathname.replace(/^\/[^/]+/, "") || "/"
+	: Astro.url.pathname;
+const alternatePath = cleanPath.replace(/^\//, "");
 ---
 
 <!-- Global Metadata -->
@@ -27,15 +38,37 @@ const { title, description, image = FallbackImage } = Astro.props;
 <link
 	rel="alternate"
 	type="application/rss+xml"
-	title={SITE_TITLE}
+	title={m.site_title()}
 	href={new URL("rss.xml", Astro.site)}
 >
 <meta name="generator" content={Astro.generator}>
 
 <Font cssVariable="--font-atkinson" preload />
+<link
+	rel="stylesheet"
+	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+	crossorigin="anonymous"
+	referrerpolicy="no-referrer"
+>
+<ClientRouter />
+<LocaleGuard defaultLocale={defaultLocale} locales={locales} />
 
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL}>
+
+<!-- hreflang 交替链接 -->
+{locales.map((locale) => (
+	<link
+		rel="alternate"
+		hreflang={locale}
+		href={getAbsoluteLocaleUrl(locale, alternatePath)}
+	/>
+))}
+<link
+	rel="alternate"
+	hreflang="x-default"
+	href={getAbsoluteLocaleUrl(defaultLocale, alternatePath)}
+>
 
 <!-- Primary Meta Tags -->
 <title>{title}</title>
