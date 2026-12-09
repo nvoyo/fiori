@@ -193,7 +193,7 @@ watch(
 	z-index: 20;
 	min-width: 9em;
 	padding: 0.25em;
-	background: white;
+	background: var(--surface);
 	border: 1px solid rgb(var(--gray-light));
 	border-radius: 0.75em;
 	box-shadow: var(--box-shadow);

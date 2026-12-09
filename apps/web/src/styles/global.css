@@ -2,6 +2,8 @@
 @import "@fiori/ui/tailwind.css";
 @import "@fiori/content/tailwind.css";
 @plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
   The CSS in this style tag is based off of Bear Blog's default CSS.
   https://github.com/HermanMartinus/bearblog/blob/297026a877bc2ab2b3bdfbd6b9f7961c350917dd/templates/styles/blog/default.css
@@ -19,6 +21,8 @@
 	--box-shadow:
 		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
 		0 16px 32px rgba(var(--gray), 33%);
+	--surface: #fff;
+	--header-shadow: 0 2px 8px rgba(15, 18, 25, 5%);
 }
 body {
 	font-family: var(--font-atkinson);
@@ -140,4 +144,22 @@ hr {
 	clip-path: inset(50%);
 	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
+}
+
+.dark {
+	color-scheme: dark;
+	background-color: #14171f;
+
+	--accent: #8b9bff;
+	--accent-dark: #b6c0ff;
+	--black: 233, 237, 245;
+	--gray: 150, 162, 186;
+	--gray-light: 44, 51, 66;
+	--gray-dark: 206, 213, 226;
+	--gray-gradient: rgba(var(--gray-light), 55%), #14171f;
+	--box-shadow:
+		0 2px 6px rgba(0, 0, 0, 40%), 0 8px 24px rgba(0, 0, 0, 50%),
+		0 16px 32px rgba(0, 0, 0, 50%);
+	--surface: #1b202b;
+	--header-shadow: 0 2px 8px rgba(0, 0, 0, 45%);
 }

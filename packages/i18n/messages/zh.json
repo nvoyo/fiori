@@ -24,5 +24,6 @@
 	"home_idea_4": "看看 {file} 里自带的博客文章",
 	"home_idea_5": "在 {file} 中定制博客文章页布局",
 	"home_outro": "祝你玩得开心！如果卡住了，记得 {docsLink} 或者 {discordLink} 提问。",
-	"home_promo": "想要一个更有性格的博客模板？看看 {authorLink} 的 {templateLink}。"
+	"home_promo": "想要一个更有性格的博客模板？看看 {authorLink} 的 {templateLink}。",
+	"theme_toggle_label": "切换明亮或夜间模式"
 }

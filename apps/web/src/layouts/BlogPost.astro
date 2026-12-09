@@ -3,11 +3,11 @@ import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import { m } from "@fiori/i18n/messages";
 import { baseLocale } from "@fiori/i18n/runtime";
+import CommentGiscus from "@fiori/ui/components/CommentGiscus.vue";
 import BaseHead from "@fiori/web/components/BaseHead.astro";
 import Footer from "@fiori/web/components/Footer.astro";
 import FormattedDate from "@fiori/web/components/FormattedDate.astro";
 import Header from "@fiori/web/components/Header.astro";
-import CommentGiscus from "@fiori/ui/components/CommentGiscus.vue";
 
 type Props = CollectionEntry<"blog">["data"] & {
 	/** 评论区 key（不带语言前缀的 slug）。不传 = 不显示评论区 */
@@ -89,7 +89,7 @@ const formatDate = (date: Date) =>
 						<Image width={1020} height={510} src={heroImage} alt="" />
 					)}
 				</div>
-				<div class="prose">
+				<div class="prose dark:prose-invert">
 					<div class="title">
 						<div class="date">
 							<FormattedDate date={pubDate} />
@@ -106,11 +106,7 @@ const formatDate = (date: Date) =>
 				</div>
 				{commentTerm && (
 					<div class="comments">
-						<CommentGiscus
-							client:load
-							term={commentTerm}
-							lang={commentLang}
-						/>
+						<CommentGiscus client:load term={commentTerm} lang={commentLang} />
 					</div>
 				)}
 			</article>

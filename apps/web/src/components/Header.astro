@@ -4,6 +4,7 @@ import { m } from "@fiori/i18n/messages";
 import { baseLocale } from "@fiori/i18n/runtime";
 import HeaderLink from "@fiori/ui/components/HeaderLink.astro";
 import LocaleToggle from "@fiori/ui/components/LocaleToggle.vue";
+import ThemeToggle from "@fiori/ui/components/ThemeToggle.vue";
 
 // 语言前缀交给 astro:i18n 生成，不在组件里手拼
 const locale = Astro.currentLocale ?? baseLocale;
@@ -21,6 +22,7 @@ const homeHref = getRelativeLocaleUrl(locale, "");
 			<HeaderLink href="/about">{m.nav_about()}</HeaderLink>
 		</div>
 		<div class="social-links">
+			<ThemeToggle client:load locale={locale} />
 			<LocaleToggle client:load locale={locale} pathname={Astro.url.pathname} />
 		</div>
 	</nav>
@@ -29,8 +31,8 @@ const homeHref = getRelativeLocaleUrl(locale, "");
 header {
 	margin: 0;
 	padding: 0 1em;
-	background: white;
-	box-shadow: 0 2px 8px rgba(var(--black), 5%);
+	background: var(--surface);
+	box-shadow: var(--header-shadow);
 }
 h2 {
 	margin: 0;
@@ -48,7 +50,7 @@ nav {
 }
 nav a {
 	padding: 1em 0.5em;
-	color: var(--black);
+	color: rgb(var(--black));
 	border-bottom: 4px solid transparent;
 	text-decoration: none;
 }
@@ -56,7 +58,11 @@ nav a.active {
 	text-decoration: none;
 	border-bottom-color: var(--accent);
 }
-.social-links,
+.social-links {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+}
 .social-links a {
 	display: flex;
 }

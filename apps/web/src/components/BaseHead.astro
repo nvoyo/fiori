@@ -53,6 +53,38 @@ const alternatePath = cleanPath.replace(/^\//, "");
 <ClientRouter />
 <LocaleGuard defaultLocale={defaultLocale} locales={locales} />
 
+<script is:inline>
+(() => {
+	var KEY = "fiori-theme";
+	var root = document.documentElement;
+
+	function current() {
+		// 必须每次重新读：用户切换后 localStorage 变了，
+		// 闭包里缓存的旧值会让导航后主题弹回去
+		try {
+			const saved = localStorage.getItem(KEY);
+			if (saved === "dark" || saved === "light") return saved;
+		} catch {}
+		return window.matchMedia("(prefers-color-scheme: dark)").matches
+			? "dark"
+			: "light";
+	}
+
+	function apply() {
+		root.classList.toggle("dark", current() === "dark");
+	}
+
+	apply();
+	// after-swap：swapRootAttributes 刚删完 <html> 属性就补回来
+	// page-load：兜底，覆盖 runScripts 之后再触发的场景
+	document.addEventListener("astro:after-swap", apply);
+	document.addEventListener("astro:page-load", apply);
+	window.addEventListener("storage", (e) => {
+		if (e.key === KEY) apply();
+	});
+})();
+</script>
+
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL}>
 

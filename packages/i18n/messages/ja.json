@@ -24,5 +24,6 @@
 	"home_idea_4": "{file} にあるブログ記事をチェックする",
 	"home_idea_5": "{file} でブログ記事ページのレイアウトをカスタマイズする",
 	"home_outro": "楽しんでください！困ったときは、{docsLink} を読むか、{discordLink} で質問するのを忘れずに。",
-	"home_promo": "もっと個性のあるブログテンプレートをお探しですか？{authorLink} による {templateLink} をチェックしてみてください。"
+	"home_promo": "もっと個性のあるブログテンプレートをお探しですか？{authorLink} による {templateLink} をチェックしてみてください。",
+	"theme_toggle_label": "ライト・ダークテーマを切り替え"
 }
