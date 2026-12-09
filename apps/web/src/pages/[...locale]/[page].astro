@@ -1,0 +1,48 @@
+---
+import { getCollection, render } from "astro:content";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import Layout from "@fiori/web/layouts/BlogPost.astro";
+
+export async function getStaticPaths() {
+	const pages = await getCollection("pages");
+
+	// 条目 id 形如 `zh/friends` → slug = `friends`
+	const slugs = [
+		...new Set(pages.map((page) => page.id.split("/").slice(1).join("/"))),
+	];
+
+	return locales.flatMap((locale) =>
+		slugs.map((slug) => ({
+			params: locale === baseLocale ? { page: slug } : { locale, page: slug },
+			props: { slug },
+		})),
+	);
+}
+
+type Props = { slug: string };
+
+const { slug } = Astro.props;
+const defaultLocale = baseLocale;
+const locale = Astro.currentLocale ?? defaultLocale;
+
+// 本语言缺失则回退默认语言
+const pages = await getCollection("pages");
+const byId = new Map(pages.map((page) => [page.id, page]));
+const page =
+	byId.get(`${locale}/${slug}`) ?? byId.get(`${defaultLocale}/${slug}`);
+
+if (!page) {
+	throw new Error(
+		`[${slug}] 缺少 content 条目：${locale}/${slug} 与 ${defaultLocale}/${slug} 都不存在`,
+	);
+}
+
+const { Content } = await render(page);
+const isFallback = page.data.translated === false;
+---
+
+<Layout {...page.data}>
+	{isFallback && <p class="fallback-notice">{m.post_fallback_notice()}</p>}
+	<Content />
+</Layout>
