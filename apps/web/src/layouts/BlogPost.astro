@@ -7,13 +7,19 @@ import BaseHead from "@fiori/web/components/BaseHead.astro";
 import Footer from "@fiori/web/components/Footer.astro";
 import FormattedDate from "@fiori/web/components/FormattedDate.astro";
 import Header from "@fiori/web/components/Header.astro";
+import CommentGiscus from "@fiori/ui/components/CommentGiscus.vue";
 
-type Props = CollectionEntry<"blog">["data"];
+type Props = CollectionEntry<"blog">["data"] & {
+	/** 评论区 key（不带语言前缀的 slug）。不传 = 不显示评论区 */
+	commentTerm?: string;
+};
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, commentTerm } =
+	Astro.props;
 
 // Astro.currentLocale 只在组件作用域有效，不能从模块顶层导出
 const locale = Astro.currentLocale ?? baseLocale;
+const commentLang = locale === "zh" ? "zh-CN" : locale;
 
 const formatDate = (date: Date) =>
 	date.toLocaleDateString(locale, {
@@ -64,6 +70,13 @@ const formatDate = (date: Date) =>
 		.last-updated-on {
 			font-style: italic;
 		}
+		.comments {
+			width: 720px;
+			max-width: calc(100% - 2em);
+			margin: 3em auto 0;
+			padding-top: 2em;
+			border-top: 1px solid rgb(var(--gray-light));
+		}
 		</style>
 	</head>
 
@@ -91,6 +104,15 @@ const formatDate = (date: Date) =>
 					</div>
 					<slot />
 				</div>
+				{commentTerm && (
+					<div class="comments">
+						<CommentGiscus
+							client:load
+							term={commentTerm}
+							lang={commentLang}
+						/>
+					</div>
+				)}
 			</article>
 		</main>
 		<Footer />

@@ -2,13 +2,17 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { baseLocale } from "@fiori/i18n/runtime";
 import BlogPost from "@fiori/web/layouts/BlogPost.astro";
+import { splitEntryId } from "@fiori/web/lib/blog";
 
 export async function getStaticPaths() {
 	const posts = await getCollection("blog");
 	return posts.map((post) => {
 		const loc = post.id.split("/")[0];
 		return {
-			params: { locale: loc === baseLocale ? undefined : loc, slug: post.id.slice(loc.length + 1) },
+			params: {
+				locale: loc === baseLocale ? undefined : loc,
+				slug: post.id.slice(loc.length + 1),
+			},
 			props: { post },
 		};
 	});
@@ -17,9 +21,11 @@ export async function getStaticPaths() {
 type Props = { post: CollectionEntry<"blog"> };
 
 const { post } = Astro.props;
+const { slug } = splitEntryId(post.id);
+
 const { Content } = await render(post);
 ---
 
-<BlogPost {...post.data}>
+<BlogPost {...post.data} commentTerm={slug}>
 	<Content />
 </BlogPost>
