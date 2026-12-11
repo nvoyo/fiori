@@ -20,6 +20,7 @@
 		"@fiori/content": "workspace:*",
 		"@fiori/i18n": "workspace:*",
 		"@fiori/ui": "workspace:*",
+		"@inlang/paraglide-js": "^3.5.0",
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.5",
 		"astro": "^7.4.14",
