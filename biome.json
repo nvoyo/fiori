@@ -17,16 +17,16 @@
 	"files": {
 		"includes": [
 			"**",
-			"!**/*.generated.js",
-			"!**/*.svg",
-			"!!**/*.md",
-			"!!**/*.mdx",
-			"!!**/dist",
-			"!!**/.turbo",
-			"!!**/.astro",
-			"!!**/src/paraglide",
-			"!!**/project.inlang/cache",
-			"!!**/.vscode"
+			"!**/node_modules",
+			"!**/dist",
+			"!**/.astro",
+			"!**/.turbo",
+			"!**/src/paraglide",
+			"!**/project.inlang/cache",
+			"!.vscode",
+			"!**/*.md",
+			"!**/*.mdx",
+			"!**/*.svg"
 		]
 	}
 }

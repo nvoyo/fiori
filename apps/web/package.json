@@ -9,7 +9,7 @@
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",
-		"typecheck": "astro check && tsc --noEmit -p tsconfig.json",
+		"typecheck": "astro sync && astro check && tsc --noEmit -p tsconfig.json",
 		"astro": "astro"
 	},
 	"dependencies": {

@@ -3,8 +3,8 @@
 	"ui": "stream",
 	"tasks": {
 		"build": {
-			"dependsOn": ["^build", "typecheck"],
-			"outputs": ["dist/**", ".astro/**", "src/paraglide/**"]
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**", ".astro/**"]
 		},
 		"typecheck": {
 			"dependsOn": ["^build"],

@@ -52,7 +52,7 @@ onBeforeUnmount(() => {
 <template>
 	<button
 		type="button"
-		class="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-[rgb(var(--gray-light))] bg-transparent text-[rgb(var(--black))] transition-colors duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+		class="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-[rgb(var(--gray-light))] bg-transparent text-[rgb(var(--black))] transition-colors duration-300 hover:border-(--accent) hover:text-(--accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
 		:aria-label="m.theme_toggle_label({}, { locale: current })"
 		:aria-pressed="isDark"
 		@click="toggle"
