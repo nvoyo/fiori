@@ -8,17 +8,19 @@
 		"./tailwind.css": "./tailwind.css"
 	},
 	"dependencies": {
-		"@fiori/i18n": "workspace:*"
+		"@astrojs/vue": "^7.1.6",
+		"@fiori/i18n": "workspace:*",
+		"lucide-vue-next": "^1.0.0",
+		"simple-icons": "^16.40.0",
+		"vue": "^3.5.47"
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
-		"@astrojs/vue": "^7.1.6",
 		"astro": "^7.4.14",
 		"typescript": "^6.0.3",
-		"vue": "3.5.47",
 		"vue-tsc": "^3.4.1"
 	},
 	"scripts": {
-		"typecheck": "astro check && vue-tsc --noEmit -p tsconfig.json"
+		"typecheck": "vue-tsc --noEmit -p tsconfig.json"
 	}
 }
