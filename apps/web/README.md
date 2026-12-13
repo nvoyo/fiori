@@ -11,15 +11,16 @@ apps/web/
 │   ├── assets/fonts/       # Atkinson 字体（astro:assets 的 Font 用）
 │   ├── components/         # 站点专属组件
 │   │   ├── BaseHead.astro  # <head>：SEO / hreflang / LocaleGuard
-│   │   ├── Footer.astro
-│   │   ├── FormattedDate.astro
-│   │   └── Header.astro
-│   ├── layouts/BlogPost.astro
+│   │   └── FormattedDate.astro
+│   ├── layouts/
+│   │   ├── Layout.astro    # 页面外壳：skip-link / <main> / 页头页脚
+│   │   └── BlogPost.astro   # 文章页：hero 图 + JSON-LD
 │   ├── lib/blog.ts         # slug 分组 + 语言回退（列表页和详情页共用）
 │   ├── pages/
-│   │   ├── [...locale]/    # 所有页面都在这一层，defaultLocale 不带前缀
+│   │   ├── 404.astro        # 404，noindex
+│   │   ├── [...locale]/     # 所有页面都在这一层，defaultLocale 不带前缀
 │   │   │   ├── index.astro
-│   │   │   ├── about.astro
+│   │   │   ├── [page].astro      # 静态页（about 等），schema 见 pageSchema
 │   │   │   └── blog/{index,[...slug]}.astro
 │   │   └── rss.xml.js
 │   ├── styles/global.css
@@ -44,15 +45,13 @@ apps/web/
 ## 命令
 
 ```sh
-pnpm dev                       # astro dev --background
-pnpm exec astro dev status     # 查看后台 dev server
-pnpm exec astro dev logs       # 看日志
-pnpm exec astro dev stop       # 停掉
+pnpm dev                       # turbo 运行 astro dev（仓库根目录执行）
 pnpm build                     # 输出到 dist/
 pnpm preview
 ```
 
 ## 说明
 
-- `apps/web/AGENTS.md` 要求 dev server 用 `--background` 启动。
+- dev server 从仓库根目录用 `pnpm dev`（turbo）启动；`apps/web` 里没有 `astro dev --background` 这层封装。
+- 页头、页脚、语言/主题切换与 `LocaleGuard` 在 `packages/ui/src/components/`，`apps/web/src/components/` 只留站点独有的 `BaseHead.astro` / `FormattedDate.astro`。
 - 0 引用的 `src/consts.ts` 已删除，站点名/描述改由 `m.site_title()` / `m.site_description()` 提供。
