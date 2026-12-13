@@ -1,0 +1,73 @@
+---
+import { m } from "@fiori/i18n/messages";
+import { baseLocale } from "@fiori/i18n/runtime";
+import SiteFooter from "@fiori/ui/components/SiteFooter.vue";
+import SiteHeader from "@fiori/ui/components/SiteHeader.vue";
+import type { ImageMetadata } from "astro";
+import BaseHead from "../components/BaseHead.astro";
+
+interface Props {
+	title: string;
+	description: string;
+	image?: ImageMetadata;
+	/** 正文真实语言；fallback 页要显式传 baseLocale */
+	lang?: string;
+	/** 真正有译文的语言列表，交给 BaseHead 生成 hreflang */
+	translatedLocales?: string[];
+	type?: "website" | "article";
+	/** 不该被收录的页面（404 等）；BaseHead 也会按 /404 自判 */
+	noindex?: boolean;
+}
+
+const { title, description, image, lang, translatedLocales, type, noindex } =
+	Astro.props;
+
+/**
+ * <html lang> 以界面语言为准（= URL 语言）：导航、页脚、切换器都是这个语言，
+ * fallback 页（/ja/about/ 正文是英文回退）也不该让整页被标成 en。
+ * 与 BaseHead 内部 `uiLocale` 的算法保持一致，两者不会互相矛盾。
+ */
+const uiLocale = Astro.currentLocale ?? baseLocale;
+/** 界面语言优先；极端情况下（无 i18n 上下文）退回正文语言，最后才用 baseLocale */
+const htmlLang = Astro.currentLocale ?? lang ?? baseLocale;
+/**
+ * 正文真实语言：调用方传进来的 `lang`（fallback 页显式传 baseLocale），
+ * 只在正文容器上声明，不污染 <html lang>。`lang` 同时继续传给 BaseHead，
+ * 后者用它算 canonical / og:locale —— hreflang 语义因此完全不变。
+ */
+const contentLang = lang ?? uiLocale;
+/** 正文语言 ≠ 界面语言时（fallback 页）才在正文块上单独声明 lang */
+const contentLangAttr = contentLang === uiLocale ? {} : { lang: contentLang };
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+	<head>
+		<BaseHead
+			title={title}
+			description={description}
+			image={image}
+			lang={lang}
+			translatedLocales={translatedLocales}
+			type={type}
+			noindex={noindex}
+		/>
+	</head>
+	<body class="min-h-dvh bg-canvas font-sans text-ink">
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-accent focus:shadow-card"
+		>
+			{m.skip_to_content()}
+		</a>
+		<SiteHeader client:idle locale={uiLocale} pathname={Astro.url.pathname} />
+		<main
+			id="main"
+			class="mx-auto w-full max-w-3xl px-4 py-8"
+			{...contentLangAttr}
+		>
+			<slot />
+		</main>
+		<SiteFooter client:idle locale={uiLocale} />
+	</body>
+</html>

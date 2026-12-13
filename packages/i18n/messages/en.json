@@ -25,5 +25,11 @@
 	"home_idea_5": "Customize the blog post page layout in {file}",
 	"home_outro": "Have fun! If you get stuck, remember to {docsLink} or {discordLink} to ask questions.",
 	"home_promo": "Looking for a blog template with a bit more personality? Check out {templateLink} by {authorLink}.",
-	"theme_toggle_label": "Toggle light or dark theme"
+	"theme_toggle_label": "Toggle light or dark theme",
+	"skip_to_content": "Skip to content",
+	"link_new_tab": "Opens in a new tab",
+	"menu_label": "Main menu",
+	"translation_partial": "Partly translated — the body is still the original language.",
+	"error_404_title": "Page not found",
+	"error_404_body": "The page you are looking for does not exist."
 }

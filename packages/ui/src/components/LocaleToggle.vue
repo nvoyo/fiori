@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { getRelativeLocaleUrl, pathHasLocale } from "astro:i18n";
 import { navigate } from "astro:transitions/client";
-// 单一真源：locales / baseLocale 全部来自 project.inlang/settings.json
-// （paraglide 编译时写进 runtime.js，这里只 import，不重复声明）
 import { m } from "@fiori/i18n/messages";
 import {
 	baseLocale,
 	isLocale,
-	locales as LOCALES,
 	type Locale,
+	locales,
 } from "@fiori/i18n/runtime";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { Check, ChevronDown, Languages } from "lucide-vue-next";
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	watch,
+} from "vue";
+
+import { localeUrl } from "../lib/locale";
 
 const props = withDefaults(
 	defineProps<{ locale?: string; pathname?: string }>(),
@@ -31,38 +38,70 @@ function short(code: string): string {
 	return code.split("-")[0].toUpperCase();
 }
 
-/** 去掉 URL 上的语言前缀："/zh/blog/" → "/blog/" */
-function stripLocale(pathname: string): string {
-	const clean = pathname.split(/[?#]/)[0];
-	return pathHasLocale(clean) ? clean.replace(/^\/[^/]+/, "") || "/" : clean;
-}
-
-/** 生成目标语言 URL，交给 astro:i18n 处理 base / trailingSlash */
-function withLocale(pathname: string, locale: string): string {
-	return getRelativeLocaleUrl(locale, stripLocale(pathname).replace(/^\//, ""));
-}
-
-/** 当前语言收窄成 paraglide 的 `Locale` 字面量联合，m.* 只接受它 */
 const current = computed<Locale>(() =>
 	isLocale(props.locale) ? props.locale : baseLocale,
 );
 
 const options = computed(() =>
-	LOCALES.map((locale) => ({
+	locales.map((locale) => ({
 		locale,
 		label: endonym(locale),
-		href: withLocale(props.pathname, locale),
+		href: localeUrl(locale, props.pathname),
 		active: locale === current.value,
 	})),
 );
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
+const button = ref<HTMLButtonElement | null>(null);
+const menu = ref<HTMLElement | null>(null);
+
+/** 菜单里可 Tab 的项：当前只有 <a role="menuitem">，保持通用一点 */
+function focusables(): HTMLElement[] {
+	if (!menu.value) return [];
+	return Array.from(
+		menu.value.querySelectorAll<HTMLElement>(
+			'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+		),
+	);
+}
+
+/**
+ * 轻量 FocusTrap：打开时把焦点送进菜单第一项，Tab 在首/末项之间循环，
+ * 不会跑到菜单外。不引依赖、不接管除 Tab 之外的键（↑↓ 交给浏览器/使用者）。
+ */
+function trapTab(event: KeyboardEvent): void {
+	if (event.key !== "Tab" || !open.value) return;
+	const items = focusables();
+	if (items.length === 0) return;
+	const first = items[0];
+	const last = items[items.length - 1];
+	const active = document.activeElement as HTMLElement | null;
+
+	if (event.shiftKey) {
+		if (active === first || !menu.value?.contains(active)) {
+			event.preventDefault();
+			last.focus();
+		}
+		return;
+	}
+	if (active === last || !menu.value?.contains(active)) {
+		event.preventDefault();
+		first.focus();
+	}
+}
+
+/** 打开后把焦点送进菜单，键盘用户不必再 Tab 一次才进得去 */
+watch(open, (isOpen) => {
+	if (!isOpen) return;
+	// nextTick 保证 v-show 已经从 display:none 切回来，否则 focus() 是空操作
+	void nextTick(() => focusables()[0]?.focus());
+});
 
 /** 记住选择：写 cookie，下次访问无前缀 URL 时由 LocaleGuard 跳回来 */
 function remember(locale: string) {
 	if (typeof document === "undefined") return;
-	document.cookie = `fiori-locale=${encodeURIComponent(locale)}; path=/; max-age=31536000; samesite=lax`;
+	document.cookie = `fiori-locale=!${encodeURIComponent(locale)}; path=/; max-age=31536000; samesite=lax`;
 }
 
 function go(event: MouseEvent, href: string, locale: string) {
@@ -85,15 +124,20 @@ function go(event: MouseEvent, href: string, locale: string) {
 function onDocumentClick(event: MouseEvent) {
 	if (!root.value?.contains(event.target as Node)) open.value = false;
 }
+
 function onKeydown(event: KeyboardEvent) {
-	if (event.key === "Escape") open.value = false;
+	if (event.key === "Escape" && open.value) {
+		open.value = false;
+		// 关闭后焦点回到触发按钮，键盘用户不会丢失位置
+		button.value?.focus();
+		return;
+	}
+	trapTab(event);
 }
 
 onMounted(() => {
 	document.addEventListener("click", onDocumentClick);
 	document.addEventListener("keydown", onKeydown);
-	// 直接输 URL 进来时也记住当前语言
-	remember(current.value);
 });
 onBeforeUnmount(() => {
 	document.removeEventListener("click", onDocumentClick);
@@ -107,126 +151,54 @@ watch(
 </script>
 
 <template>
-	<div ref="root" class="locale-toggle">
+	<div ref="root" class="relative inline-flex self-center">
 		<button
+			ref="button"
 			type="button"
-			class="locale-toggle__button"
+			class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-transparent px-3 text-sm leading-none whitespace-nowrap text-ink transition-colors duration-300 motion-reduce:transition-none hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 			aria-controls="locale-toggle-menu"
+			aria-haspopup="menu"
 			:aria-expanded="open"
 			:aria-label="m.locale_toggle_label({}, { locale: current })"
 			@click="open = !open"
 		>
-			<i class="fa-solid fa-language" aria-hidden="true"></i>
+			<Languages class="size-4" aria-hidden="true" />
 			<span>{{ short(current) }}</span>
-			<i
-				class="fa-solid fa-chevron-down locale-toggle__caret"
+			<ChevronDown
+				class="size-3.5 opacity-70 transition-transform duration-200 motion-reduce:transition-none"
+				:class="open ? 'rotate-180' : ''"
 				aria-hidden="true"
-			></i>
+			/>
 		</button>
 
 		<div
 			v-show="open"
 			id="locale-toggle-menu"
-			class="locale-toggle__menu"
+			ref="menu"
+			role="menu"
+			class="absolute top-[calc(100%+0.35em)] right-0 z-20 min-w-36 rounded-xl border border-line bg-surface p-1 shadow-card"
 			:aria-label="m.locale_toggle_list_label({}, { locale: current })"
 		>
-			<ul>
-				<li v-for="option in options" :key="option.locale">
+			<ul class="m-0 list-none p-0" role="none">
+				<li v-for="option in options" :key="option.locale" role="none">
 					<a
 						:href="option.href"
+						role="menuitem"
+						class="flex min-h-11 items-center justify-between gap-4 rounded-lg px-3 text-sm whitespace-nowrap text-ink no-underline transition-colors duration-200 motion-reduce:transition-none hover:bg-canvas hover:text-accent focus-visible:bg-canvas focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+						:class="option.active ? 'font-bold' : ''"
 						:aria-current="option.active ? 'true' : undefined"
 						:hreflang="option.locale"
 						@click="go($event, option.href, option.locale)"
 					>
 						<span>{{ option.label }}</span>
-						<span
+						<Check
 							v-if="option.active"
-							class="locale-toggle__check"
+							class="size-4 shrink-0 text-accent"
 							aria-hidden="true"
-							>✓</span
-						>
+						/>
 					</a>
 				</li>
 			</ul>
 		</div>
 	</div>
 </template>
-
-<style scoped>
-.locale-toggle {
-	position: relative;
-	display: inline-flex;
-	align-self: center;
-}
-
-.locale-toggle__button {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35em;
-	padding: 0.4em 0.7em;
-	border: 1px solid rgb(var(--gray-light));
-	border-radius: 999px;
-	background: transparent;
-	color: rgb(var(--black));
-	font-size: 0.85em;
-	line-height: 1;
-	white-space: nowrap;
-	cursor: pointer;
-}
-.locale-toggle__button:hover {
-	border-color: var(--accent);
-	color: var(--accent);
-}
-.locale-toggle__button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-.locale-toggle__caret {
-	font-size: 0.75em;
-	opacity: 0.7;
-}
-
-.locale-toggle__menu {
-	position: absolute;
-	top: calc(100% + 0.35em);
-	right: 0;
-	z-index: 20;
-	min-width: 9em;
-	padding: 0.25em;
-	background: var(--surface);
-	border: 1px solid rgb(var(--gray-light));
-	border-radius: 0.75em;
-	box-shadow: var(--box-shadow);
-}
-
-.locale-toggle__menu ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.locale-toggle__menu a {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1em;
-	padding: 0.5em 0.6em;
-	border-radius: 0.5em;
-	color: rgb(var(--black));
-	font-size: 0.9em;
-	text-decoration: none;
-	white-space: nowrap;
-}
-.locale-toggle__menu a:hover,
-.locale-toggle__menu a:focus-visible {
-	background: rgba(var(--gray-light), 0.4);
-	color: var(--accent);
-	outline: none;
-}
-.locale-toggle__menu a[aria-current="true"] {
-	font-weight: bolder;
-}
-.locale-toggle__check {
-	color: var(--accent);
-}
-</style>

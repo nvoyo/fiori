@@ -14,6 +14,18 @@
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["apps/web/src/styles/global.css"],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noImportantStyles": "off"
+					}
+				}
+			}
+		}
+	],
 	"files": {
 		"includes": [
 			"**",
@@ -24,9 +36,9 @@
 			"!**/src/paraglide",
 			"!**/project.inlang/cache",
 			"!.vscode",
+			"!.tmp",
 			"!**/*.md",
-			"!**/*.mdx",
-			"!**/*.svg"
+			"!**/*.mdx"
 		]
 	}
 }

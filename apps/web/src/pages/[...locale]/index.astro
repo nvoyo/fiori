@@ -1,9 +1,7 @@
 ---
 import { m } from "@fiori/i18n/messages";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
-import BaseHead from "@fiori/web/components/BaseHead.astro";
-import Footer from "@fiori/web/components/Footer.astro";
-import Header from "@fiori/web/components/Header.astro";
+import Layout from "@fiori/web/layouts/Layout.astro";
 
 export function getStaticPaths() {
 	return locales.map((locale) =>
@@ -13,88 +11,80 @@ export function getStaticPaths() {
 	);
 }
 
-const locale = Astro.currentLocale ?? baseLocale;
+const ideas = [
+	{
+		text: m.home_idea_1,
+		file: "apps/web/src/pages/[...locale]/index.astro",
+	},
+	{
+		text: m.home_idea_2,
+		file: "packages/ui/src/components/SiteHeader.vue",
+	},
+	{
+		text: m.home_idea_3,
+		file: "packages/ui/src/components/SiteFooter.vue",
+	},
+	{
+		text: m.home_idea_4,
+		file: "packages/content/src/posts/",
+	},
+	{
+		text: m.home_idea_5,
+		file: "apps/web/src/layouts/Layout.astro",
+	},
+];
 ---
 
-<!doctype html>
-<html lang={locale}>
-	<head>
-		<BaseHead title={m.site_title()} description={m.site_description()} />
-	</head>
-	<body>
-		<Header />
-		<main>
-			<h1>{m.home_hero_title()}</h1>
-			<p>
+<Layout
+	title={m.site_title()}
+	description={m.site_description()}
+	translatedLocales={[...locales]}
+>
+	<h1 class="text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+		{m.home_hero_title()}
+	</h1>
+	<p class="mt-4 text-lg leading-relaxed text-muted">
+		<Fragment
+			set:html={m.home_intro({
+				astroLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/">Astro</a>`,
+			})}
+		/>
+	</p>
+	<p class="mt-4 leading-relaxed">
+		<Fragment
+			set:html={m.home_config({
+				configFile:
+					'<code class="rounded bg-line/40 px-1.5 py-0.5 font-mono text-sm">astro.config.mjs</code>',
+				integrationsLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/integrations">Astro Integrations</a>`,
+			})}
+		/>
+	</p>
+	<p class="mt-6 font-medium text-ink">{m.home_ideas()}</p>
+	<ul class="mt-3 list-disc space-y-2 pl-6 text-muted">
+		{ideas.map((idea) => (
+			<li>
 				<Fragment
-					set:html={m.home_intro({
-						astroLink: `<a href="https://astro.build/">Astro</a>`,
+					set:html={idea.text({
+						file: `<code class="rounded bg-line/40 px-1.5 py-0.5 font-mono text-sm text-ink">${idea.file}</code>`,
 					})}
 				/>
-			</p>
-			<p>
-				<Fragment
-					set:html={m.home_config({
-						configFile: "<code>astro.config.mjs</code>",
-						integrationsLink: `<a href="https://astro.build/integrations">Astro Integrations</a>`,
-					})}
-				/>
-			</p>
-			<p>{m.home_ideas()}</p>
-			<ul>
-				<li>
-					<Fragment
-						set:html={m.home_idea_1({
-							file: "<code>src/pages/[...locale]/index.astro</code>",
-						})}
-					/>
-				</li>
-				<li>
-					<Fragment
-						set:html={m.home_idea_2({
-							file: "<code>apps/web/src/components/Header.astro</code>",
-						})}
-					/>
-				</li>
-				<li>
-					<Fragment
-						set:html={m.home_idea_3({
-							file: "<code>apps/web/src/components/Footer.astro</code>",
-						})}
-					/>
-				</li>
-				<li>
-					<Fragment
-						set:html={m.home_idea_4({
-							file: "<code>packages/content/src/posts/</code>",
-						})}
-					/>
-				</li>
-				<li>
-					<Fragment
-						set:html={m.home_idea_5({
-							file: "<code>apps/web/src/layouts/BlogPost.astro</code>",
-						})}
-					/>
-				</li>
-			</ul>
-			<p>
-				<Fragment
-					set:html={m.home_outro({
-						docsLink: `<a href="https://docs.astro.build/">read the docs</a>`,
-						discordLink: `<a href="https://astro.build/chat">join us on Discord</a>`,
-					})}
-				/>
-			</p>
-			<p>
-				<Fragment
-					set:html={m.home_promo({
-						templateLink: `<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a>`,
-						authorLink: `<a href="https://twitter.com/Charca">Maxi Ferreira</a>`,
-					})}
-				/>
-			</p>
-		</main>
-		<Footer />
-	</body>
-</html>
+			</li>
+		))}
+	</ul>
+	<p class="mt-6 leading-relaxed">
+		<Fragment
+			set:html={m.home_outro({
+				docsLink: `<a class="text-accent underline underline-offset-4" href="https://docs.astro.build/">read the docs</a>`,
+				discordLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/chat">join us on Discord</a>`,
+			})}
+		/>
+	</p>
+	<p class="mt-4 text-sm text-muted">
+		<Fragment
+			set:html={m.home_promo({
+				templateLink: `<a class="text-accent underline underline-offset-4" href="https://github.com/Charca/astro-blog-template">astro-blog-template</a>`,
+				authorLink: `<a class="text-accent underline underline-offset-4" href="https://twitter.com/Charca">Maxi Ferreira</a>`,
+			})}
+		/>
+	</p>
+</Layout>

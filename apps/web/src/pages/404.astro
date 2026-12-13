@@ -1,0 +1,22 @@
+---
+import { m } from "@fiori/i18n/messages";
+import Layout from "@fiori/web/layouts/Layout.astro";
+---
+
+<Layout
+	title={`${m.error_404_title()} · ${m.site_title()}`}
+	description={m.error_404_body()}
+>
+	<h1 class="text-4xl font-bold tracking-tight text-ink">
+		{m.error_404_title()}
+	</h1>
+	<p class="mt-4 text-muted">{m.error_404_body()}</p>
+	<p class="mt-8">
+		<a
+			class="inline-block rounded bg-accent px-4 py-2 text-sm font-medium text-white no-underline transition-opacity hover:opacity-90"
+			href="/"
+		>
+			{m.nav_home()}
+		</a>
+	</p>
+</Layout>

@@ -4,18 +4,26 @@ import type { CollectionEntry } from "astro:content";
 import { m } from "@fiori/i18n/messages";
 import { baseLocale } from "@fiori/i18n/runtime";
 import CommentGiscus from "@fiori/ui/components/CommentGiscus.vue";
-import BaseHead from "@fiori/web/components/BaseHead.astro";
-import Footer from "@fiori/web/components/Footer.astro";
 import FormattedDate from "@fiori/web/components/FormattedDate.astro";
-import Header from "@fiori/web/components/Header.astro";
+import Layout from "./Layout.astro";
 
 type Props = CollectionEntry<"blog">["data"] & {
 	/** 评论区 key（不带语言前缀的 slug）。不传 = 不显示评论区 */
 	commentTerm?: string;
+	/** 真正有译文的语言列表 */
+	translatedLocales?: string[];
 };
 
-const { title, description, pubDate, updatedDate, heroImage, commentTerm } =
-	Astro.props;
+const {
+	title,
+	description,
+	pubDate,
+	updatedDate,
+	heroImage,
+	commentTerm,
+	translated,
+	translatedLocales,
+} = Astro.props;
 
 // Astro.currentLocale 只在组件作用域有效，不能从模块顶层导出
 const locale = Astro.currentLocale ?? baseLocale;
@@ -29,88 +37,54 @@ const formatDate = (date: Date) =>
 	});
 ---
 
-<html lang={locale}>
-	<head>
-		<BaseHead title={title} description={description} />
-		<style>
-		main {
-			width: calc(100% - 2em);
-			max-width: 100%;
-			margin: 0;
-		}
-		.hero-image {
-			width: 100%;
-		}
-		.hero-image img {
-			display: block;
-			margin: 0 auto;
-			border-radius: 12px;
-			box-shadow: var(--box-shadow);
-		}
-		.prose {
-			width: 720px;
-			max-width: calc(100% - 2em);
-			margin: auto;
-			padding: 1em;
-			color: rgb(var(--gray-dark));
-		}
-		.title {
-			margin-bottom: 1em;
-			padding: 1em 0;
-			text-align: center;
-			line-height: 1;
-		}
-		.title h1 {
-			margin: 0 0 0.5em 0;
-		}
-		.date {
-			margin-bottom: 0.5em;
-			color: rgb(var(--gray));
-		}
-		.last-updated-on {
-			font-style: italic;
-		}
-		.comments {
-			width: 720px;
-			max-width: calc(100% - 2em);
-			margin: 3em auto 0;
-			padding-top: 2em;
-			border-top: 1px solid rgb(var(--gray-light));
-		}
-		</style>
-	</head>
+<Layout
+	title={`${title} · ${m.site_title()}`}
+	description={description}
+	image={heroImage}
+	lang={translated ? locale : baseLocale}
+	translatedLocales={translatedLocales}
+	type="article"
+>
+	<article>
+		{heroImage && (
+			<Image
+				width={960}
+				height={480}
+				widths={[480, 720, 960]}
+				sizes="(max-width: 720px) 100vw, 720px"
+				src={heroImage}
+				alt={title}
+				loading="eager"
+				fetchpriority="high"
+				class="mx-auto block h-auto w-full rounded-xl shadow-card"
+			/>
+		)}
 
-	<body>
-		<Header />
-		<main>
-			<article>
-				<div class="hero-image">
-					{heroImage && (
-						<Image width={1020} height={510} src={heroImage} alt="" />
-					)}
-				</div>
-				<div class="prose dark:prose-invert">
-					<div class="title">
-						<div class="date">
-							<FormattedDate date={pubDate} />
-							{updatedDate && (
-								<div class="last-updated-on">
-									{m.post_last_updated({ date: formatDate(updatedDate) })}
-								</div>
-							)}
-						</div>
-						<h1>{title}</h1>
-						<hr>
-					</div>
-					<slot />
-				</div>
-				{commentTerm && (
-					<div class="comments">
-						<CommentGiscus client:load term={commentTerm} lang={commentLang} />
-					</div>
-				)}
-			</article>
-		</main>
-		<Footer />
-	</body>
-</html>
+		<div
+			class="mt-8 flex flex-col items-center gap-1 text-center text-sm text-muted"
+		>
+			<FormattedDate date={pubDate} />
+			{updatedDate && (
+				<p class="m-0 italic">
+					{m.post_last_updated({ date: formatDate(updatedDate) })}
+				</p>
+			)}
+		</div>
+
+		<h1 class="mt-6 text-center text-4xl font-bold tracking-tight text-ink">
+			{title}
+		</h1>
+
+		<hr class="my-8 border-line">
+
+		<div class="prose prose-neutral max-w-none dark:prose-invert">
+			<slot />
+		</div>
+
+		{commentTerm && (
+			<div class="mt-12 border-t border-line pt-8">
+				<CommentGiscus client:visible term={commentTerm} lang={commentLang} />
+			</div>
+		)}
+	</article>
+</Layout>

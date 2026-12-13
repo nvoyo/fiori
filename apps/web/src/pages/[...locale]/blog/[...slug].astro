@@ -1,6 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
-import { baseLocale } from "@fiori/i18n/runtime";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
 import BlogPost from "@fiori/web/layouts/BlogPost.astro";
 import { splitEntryId } from "@fiori/web/lib/blog";
 
@@ -23,9 +23,39 @@ type Props = { post: CollectionEntry<"blog"> };
 const { post } = Astro.props;
 const { slug } = splitEntryId(post.id);
 
+/** 同 slug 且正文确实有该语言分段的语言，才算交替链接 */
+const localeSet = new Set<string>(locales);
+const translations = (await getCollection("blog"))
+	.filter((entry) => splitEntryId(entry.id).slug === slug)
+	.filter((entry) => entry.data.translated !== false)
+	.map((entry) => splitEntryId(entry.id).locale)
+	.filter((code) => localeSet.has(code));
+
 const { Content } = await render(post);
 ---
 
-<BlogPost {...post.data} commentTerm={slug}>
+<BlogPost {...post.data} commentTerm={slug} translatedLocales={translations}>
 	<Content />
+	{/*
+		JSON-LD 必须落在 <html> 内部；写成页面顶层会被渲染到 </html> 之后。
+		放进 slot 里即可，<script> 在 body 中同样是合法且被爬虫解析的结构化数据。
+	*/}
+	<script
+		type="application/ld+json"
+		set:html={JSON.stringify({
+			"@context": "https://schema.org",
+			"@type": "BlogPosting",
+			headline: post.data.title,
+			description: post.data.description,
+			inLanguage:
+				post.data.translated === false
+					? baseLocale
+					: splitEntryId(post.id).locale,
+			datePublished: post.data.pubDate.toISOString(),
+			dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
+			image: post.data.heroImage
+				? new URL(post.data.heroImage.src, Astro.url).href
+				: undefined,
+		})}
+	/>
 </BlogPost>

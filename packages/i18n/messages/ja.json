@@ -5,7 +5,7 @@
 	"nav_home": "ホーム",
 	"nav_blog": "ブログ",
 	"nav_about": "プロフィール",
-	"footer_copyright": "© {year} Your name here. All rights reserved.",
+	"footer_copyright": "© {year} あなたの名前。無断転載を禁じます。",
 	"footer_mastodon": "Mastodon で Astro をフォロー",
 	"footer_twitter": "Twitter で Astro をフォロー",
 	"footer_github": "Astro の GitHub リポジトリへ",
@@ -25,5 +25,11 @@
 	"home_idea_5": "{file} でブログ記事ページのレイアウトをカスタマイズする",
 	"home_outro": "楽しんでください！困ったときは、{docsLink} を読むか、{discordLink} で質問するのを忘れずに。",
 	"home_promo": "もっと個性のあるブログテンプレートをお探しですか？{authorLink} による {templateLink} をチェックしてみてください。",
-	"theme_toggle_label": "ライト・ダークテーマを切り替え"
+	"theme_toggle_label": "ライト・ダークテーマを切り替え",
+	"skip_to_content": "本文へスキップ",
+	"link_new_tab": "新しいタブで開く",
+	"menu_label": "メインメニュー",
+	"translation_partial": "一部のみ翻訳 — 本文は原文のままです。",
+	"error_404_title": "ページが見つかりません",
+	"error_404_body": "お探しのページは存在しません。"
 }

@@ -1,8 +1,6 @@
 ---
 title: 'About Me'
 description: 'Lorem ipsum dolor sit amet'
-pubDate: 'Aug 08 2021'
-heroImage: '../../assets/blog-placeholder-about.jpg'
 translations:
   zh:
     title: '关于我'

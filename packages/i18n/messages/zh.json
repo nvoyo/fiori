@@ -25,5 +25,11 @@
 	"home_idea_5": "在 {file} 中定制博客文章页布局",
 	"home_outro": "祝你玩得开心！如果卡住了，记得 {docsLink} 或者 {discordLink} 提问。",
 	"home_promo": "想要一个更有性格的博客模板？看看 {authorLink} 的 {templateLink}。",
-	"theme_toggle_label": "切换明亮或夜间模式"
+	"theme_toggle_label": "切换明亮或夜间模式",
+	"skip_to_content": "跳到正文",
+	"link_new_tab": "在新标签页打开",
+	"menu_label": "主菜单",
+	"translation_partial": "部分翻译 —— 正文仍是原文。",
+	"error_404_title": "页面不存在",
+	"error_404_body": "你访问的页面不存在，可能已经被移动或删除。"
 }

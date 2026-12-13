@@ -31,8 +31,8 @@ const source = `(function () {
     var hit = document.cookie.match(new RegExp("(?:^|; )" + COOKIE + "=([^;]*)"));
     return hit ? decodeURIComponent(hit[1]) : null;
   }
-  function write(locale) {
-    document.cookie = COOKIE + "=" + encodeURIComponent(locale) +
+  function write(locale, explicit) {
+    document.cookie = COOKIE + "=" + (explicit ? "!" : "") + encodeURIComponent(locale) +
       "; path=/; max-age=31536000; samesite=lax";
   }
 
@@ -41,15 +41,20 @@ const source = `(function () {
   var hasPrefix = LOCALES.indexOf(first) !== -1 && first !== DEFAULT;
 
   if (hasPrefix) {
-    if (read() !== first) write(first);
+    var marked = read();
+    if (!marked || marked.charAt(0) !== "!") {
+      if (marked !== first) write(first, false);
+    }
     return;
   }
 
   var saved = read();
-  if (!saved || saved === DEFAULT || LOCALES.indexOf(saved) === -1) return;
+  if (!saved || saved.charAt(0) !== "!") return;   // 没有手动选择 → 什么都不做
+  var picked = saved.slice(1);
+  if (picked === DEFAULT || LOCALES.indexOf(picked) === -1) return;
 
-  var rest = path.replace(/^\\/+/, "");
-  location.replace("/" + saved + "/" + rest + location.search + location.hash);
+  var rest = path.charAt(0) === "/" ? path.slice(1) : path;
+  location.replace("/" + picked + "/" + rest + location.search + location.hash);
 })();`;
 ---
 

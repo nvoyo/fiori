@@ -1,5 +1,5 @@
 import { promises as fs } from "node:fs";
-import { relative } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ContentEntryType, DataEntryType } from "astro";
 import type { LoaderContext } from "astro/loaders";
@@ -150,9 +150,10 @@ export function singleFileI18n({
 					const localeData = {
 						...baseData,
 						...overrides,
-						translated:
-							locale === defaultLocale ||
-							sections.has(locale) ||
+						translated: locale === defaultLocale || sections.has(locale),
+						partial:
+							locale !== defaultLocale &&
+							!sections.has(locale) &&
 							Object.keys(overrides).length > 0,
 					};
 					const localeBody =
@@ -239,8 +240,7 @@ async function walk(dir: string): Promise<string[]> {
 		.readdir(dir, { withFileTypes: true })
 		.catch((): never[] => []);
 	for (const entry of entries) {
-		const separator = dir.endsWith("\\") || dir.endsWith("/") ? "" : "\\";
-		const full = `${dir}${separator}${entry.name}`;
+		const full = join(dir, entry.name);
 		if (entry.isDirectory()) out.push(...(await walk(full)));
 		else out.push(full);
 	}
