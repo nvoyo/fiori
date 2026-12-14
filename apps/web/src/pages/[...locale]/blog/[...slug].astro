@@ -2,39 +2,79 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
 import BlogPost from "@fiori/web/layouts/BlogPost.astro";
-import { splitEntryId } from "@fiori/web/lib/blog";
+import { groupBySlug, pickVersion, splitEntryId } from "@fiori/web/lib/blog";
+
+type Props = {
+	post: CollectionEntry<"blog">;
+	translations: string[];
+	position: number;
+	next?: { href: string; title: string; lang: string };
+};
 
 export async function getStaticPaths() {
-	const posts = await getCollection("blog");
-	return posts.map((post) => {
-		const loc = post.id.split("/")[0];
-		return {
-			params: {
-				locale: loc === baseLocale ? undefined : loc,
-				slug: post.id.slice(loc.length + 1),
-			},
-			props: { post },
-		};
+	const bySlug = groupBySlug(await getCollection("blog"));
+
+	return locales.flatMap((locale) => {
+		const posts = [...bySlug]
+			.map(([slug, versions]) => {
+				const picked = pickVersion(versions, locale, baseLocale);
+				return picked && { slug, versions, ...picked };
+			})
+			.filter((post) => post !== undefined)
+			.sort(
+				(a, b) =>
+					b.entry.data.pubDate.valueOf() - a.entry.data.pubDate.valueOf(),
+			);
+
+		return posts.flatMap(({ slug, versions }, index) => {
+			const post = versions.get(locale);
+			if (!post) return [];
+
+			// 同 slug 且正文确实有该语言分段的语言，才算交替链接
+			const translations = locales.filter((code) => {
+				const entry = versions.get(code);
+				return entry !== undefined && entry.data.translated !== false;
+			});
+			const following =
+				posts.length > 1 ? posts[(index + 1) % posts.length] : undefined;
+			const nextLocale = following && splitEntryId(following.entry.id).locale;
+			const next =
+				following && nextLocale
+					? {
+							href: `${nextLocale === baseLocale ? "" : `/${nextLocale}`}/blog/${following.slug}/`,
+							title: following.entry.data.title,
+							lang:
+								!following.isFallback || following.entry.data.partial
+									? nextLocale
+									: baseLocale,
+						}
+					: undefined;
+
+			return {
+				params: { locale: locale === baseLocale ? undefined : locale, slug },
+				props: {
+					post,
+					translations: [...translations],
+					position: index + 1,
+					next,
+				},
+			};
+		});
 	});
 }
 
-type Props = { post: CollectionEntry<"blog"> };
-
-const { post } = Astro.props;
+const { post, translations, position, next } = Astro.props;
 const { slug } = splitEntryId(post.id);
-
-/** 同 slug 且正文确实有该语言分段的语言，才算交替链接 */
-const localeSet = new Set<string>(locales);
-const translations = (await getCollection("blog"))
-	.filter((entry) => splitEntryId(entry.id).slug === slug)
-	.filter((entry) => entry.data.translated !== false)
-	.map((entry) => splitEntryId(entry.id).locale)
-	.filter((code) => localeSet.has(code));
-
 const { Content } = await render(post);
 ---
 
-<BlogPost {...post.data} commentTerm={slug} translatedLocales={translations}>
+<BlogPost
+	{...post.data}
+	commentTerm={slug}
+	translatedLocales={translations}
+	position={position}
+	next={next}
+>
 	<Content />
 	{/*
 		JSON-LD 必须落在 <html> 内部；写成页面顶层会被渲染到 </html> 之后。

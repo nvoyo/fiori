@@ -6,6 +6,8 @@ import sitemap from "@astrojs/sitemap";
 import vue from "@astrojs/vue";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
+// [DOC] https://docs.tresjs.org/getting-started/installation
+import templateCompilerOptions from "@tresjs/core/template-compiler-options";
 
 import { defineConfig, fontProviders } from "astro/config";
 
@@ -51,7 +53,8 @@ export default defineConfig({
 			filter: sitemapFilter,
 			serialize: sitemapSerialize,
 		}),
-		vue(),
+		// [DOC] https://docs.astro.build/en/guides/integrations-guide/vue/#options
+		vue(templateCompilerOptions),
 	],
 	trailingSlash: "always",
 	build: { format: "directory" },

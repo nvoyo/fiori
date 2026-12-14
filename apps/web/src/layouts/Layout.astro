@@ -1,73 +1,199 @@
 ---
 import { m } from "@fiori/i18n/messages";
-import { baseLocale } from "@fiori/i18n/runtime";
-import SiteFooter from "@fiori/ui/components/SiteFooter.vue";
-import SiteHeader from "@fiori/ui/components/SiteHeader.vue";
+import { baseLocale, isLocale, locales } from "@fiori/i18n/runtime";
+import "../styles/global.css";
+import { Font } from "astro:assets";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { ClientRouter } from "astro:transitions";
+import FallbackImage from "@fiori/content/assets/blog-placeholder-1.jpg";
+import EditorialShellEffects from "@fiori/ui/components/effects/EditorialShellEffects.vue";
+import EditorialShellReveal from "@fiori/ui/components/effects/EditorialShellReveal.vue";
+import PageMetadata from "@fiori/ui/components/head/PageMetadata.vue";
+import LocaleToggle from "@fiori/ui/components/shell/LocaleToggle.vue";
+import SiteFooter from "@fiori/ui/components/shell/SiteFooter.vue";
+import SiteHeader from "@fiori/ui/components/shell/SiteHeader.vue";
+import ThemeToggle from "@fiori/ui/components/shell/ThemeToggle.vue";
 import type { ImageMetadata } from "astro";
-import BaseHead from "../components/BaseHead.astro";
+import { getPageMetadata } from "../lib/page-metadata";
 
 interface Props {
 	title: string;
 	description: string;
 	image?: ImageMetadata;
-	/** 正文真实语言；fallback 页要显式传 baseLocale */
+	/** 内容真实语言；fallback 页面要传 baseLocale */
 	lang?: string;
-	/** 真正有译文的语言列表，交给 BaseHead 生成 hreflang */
+	/** 真正有译文的语言列表，用于 hreflang */
 	translatedLocales?: string[];
 	type?: "website" | "article";
-	/** 不该被收录的页面（404 等）；BaseHead 也会按 /404 自判 */
 	noindex?: boolean;
+	/** 首页使用全宽正文，页头覆盖在首屏上方。 */
+	home?: boolean;
 }
 
-const { title, description, image, lang, translatedLocales, type, noindex } =
-	Astro.props;
-
-/**
- * <html lang> 以界面语言为准（= URL 语言）：导航、页脚、切换器都是这个语言，
- * fallback 页（/ja/about/ 正文是英文回退）也不该让整页被标成 en。
- * 与 BaseHead 内部 `uiLocale` 的算法保持一致，两者不会互相矛盾。
- */
-const uiLocale = Astro.currentLocale ?? baseLocale;
-/** 界面语言优先；极端情况下（无 i18n 上下文）退回正文语言，最后才用 baseLocale */
-const htmlLang = Astro.currentLocale ?? lang ?? baseLocale;
-/**
- * 正文真实语言：调用方传进来的 `lang`（fallback 页显式传 baseLocale），
- * 只在正文容器上声明，不污染 <html lang>。`lang` 同时继续传给 BaseHead，
- * 后者用它算 canonical / og:locale —— hreflang 语义因此完全不变。
- */
+const {
+	title,
+	description,
+	image,
+	lang,
+	translatedLocales,
+	type,
+	noindex,
+	home = false,
+} = Astro.props;
+const urlLocale = Astro.currentLocale;
+const uiLocale = isLocale(urlLocale) ? urlLocale : baseLocale;
+// The URL determines chrome language; fallback content declares its own language.
 const contentLang = lang ?? uiLocale;
-/** 正文语言 ≠ 界面语言时（fallback 页）才在正文块上单独声明 lang */
 const contentLangAttr = contentLang === uiLocale ? {} : { lang: contentLang };
+const pathname = Astro.url.pathname;
+const metadata = getPageMetadata({
+	pathname,
+	site: Astro.site,
+	urlLocale,
+	contentLocale: lang,
+	translatedLocales,
+	noindex,
+});
+const rssUrl = new URL("rss.xml", Astro.site);
+const ogImage = new URL((image ?? FallbackImage).src, Astro.site).href;
+const siteName = m.site_title({}, { locale: uiLocale });
+const localeScript = `(function () {
+  var COOKIE = "fiori-locale";
+  var DEFAULT = ${JSON.stringify(baseLocale)};
+  var LOCALES = ${JSON.stringify(locales)};
+
+  function read() {
+    var hit = document.cookie.match(new RegExp("(?:^|; )" + COOKIE + "=([^;]*)"));
+    return hit ? decodeURIComponent(hit[1]) : null;
+  }
+  function write(locale, explicit) {
+    document.cookie = COOKIE + "=" + (explicit ? "!" : "") + encodeURIComponent(locale) +
+      "; path=/; max-age=31536000; samesite=lax";
+  }
+
+  var path = location.pathname;
+  var first = path.split("/")[1] || "";
+  var hasPrefix = LOCALES.indexOf(first) !== -1 && first !== DEFAULT;
+  if (hasPrefix) {
+    var marked = read();
+    if ((!marked || marked.charAt(0) !== "!") && marked !== first) write(first, false);
+    return;
+  }
+
+  var saved = read();
+  if (!saved || saved.charAt(0) !== "!") return;
+  var picked = saved.slice(1);
+  if (picked === DEFAULT || LOCALES.indexOf(picked) === -1) return;
+  var rest = path.charAt(0) === "/" ? path.slice(1) : path;
+  location.replace("/" + picked + "/" + rest + location.search + location.hash);
+})();`;
 ---
 
 <!doctype html>
-<html lang={htmlLang}>
+<html lang={uiLocale}>
 	<head>
-		<BaseHead
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width,initial-scale=1">
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+		<link rel="icon" href="/favicon.ico">
+		<link rel="sitemap" href="/sitemap-index.xml">
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title={siteName}
+			href={rssUrl}
+		>
+		<meta name="generator" content={Astro.generator}>
+		<Font cssVariable="--font-atkinson" preload={[{ weight: 400 }]} />
+		<ClientRouter />
+		{locales.length > 1 && <script is:inline set:html={localeScript} />}
+		<script is:inline>
+		(() => {
+			const key = "fiori-theme";
+			function current() {
+				try {
+					const saved = localStorage.getItem(key);
+					if (saved === "dark" || saved === "light") return saved;
+				} catch {}
+				return window.matchMedia("(prefers-color-scheme: dark)").matches
+					? "dark"
+					: "light";
+			}
+			function apply() {
+				document.documentElement.classList.toggle("dark", current() === "dark");
+			}
+			apply();
+			document.addEventListener("astro:after-swap", apply);
+			document.addEventListener("astro:page-load", apply);
+			window.addEventListener("storage", (event) => {
+				if (event.key === key) apply();
+			});
+		})();
+		</script>
+		<script is:inline>
+		(() => {
+			// Set the first-load state before paint; don't restart it on ClientRouter swaps.
+			if (
+				document.readyState !== "loading" ||
+				!window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+			)
+				return;
+			const root = document.documentElement;
+			root.setAttribute("data-editorial-loading", "");
+			window.setTimeout(
+				() => root.removeAttribute("data-editorial-loading"),
+				5200,
+			);
+		})();
+		</script>
+		<PageMetadata
+			{...metadata}
 			title={title}
 			description={description}
-			image={image}
-			lang={lang}
-			translatedLocales={translatedLocales}
-			type={type}
-			noindex={noindex}
+			type={type ?? "website"}
+			ogImage={ogImage}
+			ogSiteName={siteName}
 		/>
 	</head>
-	<body class="min-h-dvh bg-canvas font-sans text-ink">
+	<body class="min-h-dvh bg-paper font-body text-ink">
 		<a
 			href="#main"
-			class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-accent focus:shadow-card"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-110 focus:bg-surface focus:px-4 focus:py-2 focus:text-ink focus:shadow-card"
 		>
-			{m.skip_to_content()}
+			{m.skip_to_content({}, { locale: uiLocale })}
 		</a>
-		<SiteHeader client:idle locale={uiLocale} pathname={Astro.url.pathname} />
-		<main
-			id="main"
-			class="mx-auto w-full max-w-3xl px-4 py-8"
-			{...contentLangAttr}
-		>
-			<slot />
-		</main>
-		<SiteFooter client:idle locale={uiLocale} />
+		<EditorialShellEffects client:load locale={uiLocale} home={home} />
+		<EditorialShellReveal client:load />
+		<div class="relative z-10 flex min-h-dvh flex-col">
+			<SiteHeader
+				locale={uiLocale}
+				pathname={pathname}
+				home={home}
+				homeHref={getRelativeLocaleUrl(uiLocale)}
+				blogHref={getRelativeLocaleUrl(uiLocale, "blog")}
+				aboutHref={getRelativeLocaleUrl(uiLocale, "about")}
+			>
+				<ThemeToggle slot="theme" client:load locale={uiLocale} />
+				<LocaleToggle
+					slot="locale-control"
+					client:load
+					locale={uiLocale}
+					pathname={pathname}
+				/>
+			</SiteHeader>
+			<main
+				id="main"
+				tabindex="-1"
+				class:list={[
+					"w-full flex-1",
+					!home &&
+						"page-in mx-auto max-w-2xl px-6 pt-10 pb-24 md:pt-16 md:pb-32",
+				]}
+				{...contentLangAttr}
+			>
+				<slot />
+			</main>
+			<SiteFooter locale={uiLocale} home={home} />
+		</div>
 	</body>
 </html>

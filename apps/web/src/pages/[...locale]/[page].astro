@@ -2,6 +2,7 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { m } from "@fiori/i18n/messages";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
+import EditorialPageHead from "@fiori/ui/components/editorial/EditorialPageHead.vue";
 import Layout from "@fiori/web/layouts/Layout.astro";
 export async function getStaticPaths() {
 	// 整个站点只在这里读一次 pages collection；渲染用的 entry 通过 props 传下去
@@ -39,16 +40,15 @@ type Props = {
 };
 
 const { page, translations } = Astro.props;
-const isFallback = page.data.translated === false;
+const entryLocale = page.id.split("/")[0] ?? baseLocale;
+const uiLocale = Astro.currentLocale ?? baseLocale;
+const isFallback = page.data.translated === false || entryLocale !== uiLocale;
 const isPartial = page.data.partial === true;
 /** 正文实际语言：没有译文时 loader 塞的是默认语言正文，不能按 URL 语言算 */
-const contentLocale =
-	page.data.translated === false ? baseLocale : page.id.split("/")[0];
+const contentLocale = page.data.translated === false ? baseLocale : entryLocale;
+const titleLocale = isPartial ? entryLocale : contentLocale;
 
 const { Content } = await render(page);
-/** 正文语言 ≠ 界面语言时（fallback 页），正文区域要单独声明 lang */
-const contentLangAttr =
-	contentLocale === Astro.currentLocale ? {} : { lang: contentLocale };
 ---
 
 <Layout
@@ -57,18 +57,20 @@ const contentLangAttr =
 	lang={contentLocale}
 	translatedLocales={translations}
 >
-	<h1 class="text-4xl font-bold tracking-tight text-ink">
-		{page.data.title}
-	</h1>
-	{(isFallback || isPartial) && (
-		<p class="mt-2 text-sm text-muted">
-			{isPartial ? m.translation_partial() : m.post_fallback_notice()}
-		</p>
-	)}
-	<div
-		class="prose prose-lg mt-8 max-w-none dark:prose-invert"
-		{...contentLangAttr}
-	>
-		<Content />
+	<div class="page-in">
+		<EditorialPageHead no="02" title={page.data.title} lang={titleLocale}>
+			{(isFallback || isPartial) && (
+				<p class="mt-6 text-sm text-muted" lang={uiLocale}>
+					{isPartial ? m.translation_partial() : m.post_fallback_notice()}
+				</p>
+			)}
+		</EditorialPageHead>
+		<div
+			class="prose prose-lg max-w-none font-body prose-headings:font-display prose-headings:font-medium prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink prose-blockquote:border-rule prose-blockquote:font-display prose-blockquote:text-ink prose-a:text-ink dark:prose-invert [&>p:first-child]:font-display [&>p:first-child]:text-3xl [&>p:first-child]:leading-tight [&>p:first-child]:tracking-tight md:[&>p:first-child]:text-4xl"
+			lang={contentLocale}
+			data-editorial-reveal
+		>
+			<Content />
+		</div>
 	</div>
 </Layout>

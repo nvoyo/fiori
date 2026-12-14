@@ -1,90 +1,235 @@
 ---
+import { getCollection } from "astro:content";
 import { m } from "@fiori/i18n/messages";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
+import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
+import HeroParticleScene from "@fiori/ui/components/hero/HeroParticleScene.vue";
 import Layout from "@fiori/web/layouts/Layout.astro";
+import { groupBySlug, pickVersion } from "@fiori/web/lib/blog";
 
 export function getStaticPaths() {
-	return locales.map((locale) =>
-		locale === baseLocale
-			? { params: { locale: undefined } }
-			: { params: { locale } },
-	);
+	return locales.map((locale) => ({
+		params: { locale: locale === baseLocale ? undefined : locale },
+	}));
 }
 
-const ideas = [
-	{
-		text: m.home_idea_1,
-		file: "apps/web/src/pages/[...locale]/index.astro",
-	},
-	{
-		text: m.home_idea_2,
-		file: "packages/ui/src/components/SiteHeader.vue",
-	},
-	{
-		text: m.home_idea_3,
-		file: "packages/ui/src/components/SiteFooter.vue",
-	},
-	{
-		text: m.home_idea_4,
-		file: "packages/content/src/posts/",
-	},
-	{
-		text: m.home_idea_5,
-		file: "apps/web/src/layouts/Layout.astro",
-	},
-];
+const locale = Astro.currentLocale ?? baseLocale;
+const prefix = locale === baseLocale ? "" : `/${locale}`;
+const posts = [...groupBySlug(await getCollection("blog"))]
+	.flatMap(([slug, versions]) => {
+		const picked = pickVersion(versions, locale, baseLocale);
+		return picked ? [{ slug, ...picked }] : [];
+	})
+	.sort((a, b) => +b.entry.data.pubDate - +a.entry.data.pubDate);
+const headline = m.home_hero_title();
+const split = headline.match(/^(.+?[,，、])\s*(.+)$/u);
+const marquee = [m.site_title(), m.nav_blog(), m.nav_about()];
 ---
 
 <Layout
 	title={m.site_title()}
 	description={m.site_description()}
 	translatedLocales={[...locales]}
+	home
 >
-	<h1 class="text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-		{m.home_hero_title()}
-	</h1>
-	<p class="mt-4 text-lg leading-relaxed text-muted">
-		<Fragment
-			set:html={m.home_intro({
-				astroLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/">Astro</a>`,
-			})}
-		/>
-	</p>
-	<p class="mt-4 leading-relaxed">
-		<Fragment
-			set:html={m.home_config({
-				configFile:
-					'<code class="rounded bg-line/40 px-1.5 py-0.5 font-mono text-sm">astro.config.mjs</code>',
-				integrationsLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/integrations">Astro Integrations</a>`,
-			})}
-		/>
-	</p>
-	<p class="mt-6 font-medium text-ink">{m.home_ideas()}</p>
-	<ul class="mt-3 list-disc space-y-2 pl-6 text-muted">
-		{ideas.map((idea) => (
-			<li>
-				<Fragment
-					set:html={idea.text({
-						file: `<code class="rounded bg-line/40 px-1.5 py-0.5 font-mono text-sm text-ink">${idea.file}</code>`,
-					})}
-				/>
-			</li>
-		))}
-	</ul>
-	<p class="mt-6 leading-relaxed">
-		<Fragment
-			set:html={m.home_outro({
-				docsLink: `<a class="text-accent underline underline-offset-4" href="https://docs.astro.build/">read the docs</a>`,
-				discordLink: `<a class="text-accent underline underline-offset-4" href="https://astro.build/chat">join us on Discord</a>`,
-			})}
-		/>
-	</p>
-	<p class="mt-4 text-sm text-muted">
-		<Fragment
-			set:html={m.home_promo({
-				templateLink: `<a class="text-accent underline underline-offset-4" href="https://github.com/Charca/astro-blog-template">astro-blog-template</a>`,
-				authorLink: `<a class="text-accent underline underline-offset-4" href="https://twitter.com/Charca">Maxi Ferreira</a>`,
-			})}
-		/>
-	</p>
+	<section
+		data-editorial-hero
+		class="relative flex min-h-svh flex-col justify-end overflow-hidden px-6 pt-32 pb-8 md:px-10 md:pb-10"
+	>
+		<div class="hero-field absolute inset-0" aria-hidden="true">
+			<!-- [DOC] https://docs.astro.build/en/reference/directives-reference/#clientonly -->
+			<HeroParticleScene client:only="vue">
+				<div slot="fallback" class="pointer-events-none absolute inset-0" />
+			</HeroParticleScene>
+		</div>
+		<div class="hero-copy relative mx-auto w-full max-w-6xl">
+			<div class="mb-6 flex items-center gap-3 text-sm text-muted md:mb-10">
+				<span class="h-px w-8 bg-ink/30" aria-hidden="true" />
+				<span>{m.home_index()} / {new Date().getFullYear()}</span>
+			</div>
+			<h1
+				class="display max-w-full text-[clamp(3rem,12.5vw,10.5rem)] font-normal"
+			>
+				<span class="block overflow-hidden pb-[0.08em]"
+					><span class="hero-line block">{split?.[1] ?? headline}</span></span
+				>
+				{split && (
+					<span class="block overflow-hidden pb-[0.08em]">
+						<em class="hero-line block font-normal">{split[2]}</em>
+					</span>
+				)}
+			</h1>
+			<div
+				class="hero-meta mt-12 grid grid-cols-1 items-end gap-6 border-t border-rule pt-5 text-sm md:mt-16 md:grid-cols-[minmax(0,1fr)_auto]"
+			>
+				<p class="max-w-xs leading-relaxed">
+					{m.site_description()}
+				</p>
+				<a href="#writing" class="flex min-h-11 items-end gap-3 justify-self-end">
+					<span class="text-right"
+						><span class="block text-muted"
+							>{m.home_scroll()}</span>{m.home_index()}</span
+					>
+					<span
+						class="relative h-10 w-px overflow-hidden bg-ink/15"
+						aria-hidden="true"
+						><span
+							class="absolute inset-x-0 top-0 h-1/2 animate-[scrollline_2s_ease-in-out_infinite] bg-ink motion-reduce:animate-none"
+						/></span
+					>
+				</a>
+			</div>
+		</div>
+	</section>
+
+	<div
+		class="overflow-hidden border-y border-rule bg-paper/60 py-5"
+		aria-hidden="true"
+	>
+		<div
+			class="flex w-max animate-[marquee_45s_linear_infinite] motion-reduce:animate-none"
+		>
+			{[0, 1].map(() => (
+				<div class="flex shrink-0 items-center">
+					{[...marquee, ...marquee].map((label) => (
+						<span class="flex items-center font-display text-3xl italic md:text-4xl">
+							<span class="px-6 md:px-10">{label}</span>
+							<span class="text-muted">/</span>
+						</span>
+					))}
+				</div>
+			))}
+		</div>
+	</div>
+
+	<section
+		id="writing"
+		class="mx-auto max-w-6xl scroll-mt-6 px-6 py-24 md:px-10 md:py-40"
+	>
+		<div
+			data-editorial-reveal
+			class="mb-10 flex items-baseline justify-between text-sm"
+		>
+			<h2 class="text-muted">{m.home_selected_writing()}</h2>
+			<a
+				href={`${prefix}/blog/`}
+				class="border-b border-transparent pb-0.5 transition-colors hover:border-ink"
+				>{m.home_all_writing()} →</a
+			>
+		</div>
+		<ul class="border-t border-rule md:[&:hover>li:not(:hover)]:opacity-25">
+			{posts.map(({ slug, entry, isFallback }, index) => (
+				<li class="border-b border-rule transition-opacity duration-500">
+					<div
+						data-editorial-reveal
+						style={`--editorial-delay:${index * 90}ms`}
+					>
+						<a
+							href={`${prefix}/blog/${slug}/`}
+							data-cursor={m.home_view()}
+							class="group grid grid-cols-[2.5rem_1fr] items-baseline gap-y-2 py-7 md:grid-cols-[4rem_1fr_auto_2rem] md:gap-x-6 md:py-11"
+						>
+							<span class="text-sm text-muted">
+								{String(index + 1).padStart(2, "0")}
+							</span>
+							<h3 class="font-display text-3xl leading-tight tracking-tight transition-transform duration-500 ease-out motion-safe:group-hover:translate-x-4 md:text-5xl">
+								{entry.data.title}
+							</h3>
+							<span class="col-start-2 text-sm text-muted md:col-start-auto">
+								<FormattedDate
+									locale={Astro.currentLocale}
+									date={entry.data.pubDate}
+								/>
+								{isFallback && <span> · {m.post_untranslated()}</span>}
+							</span>
+							<span
+								aria-hidden="true"
+								class="hidden text-xl transition-transform duration-500 motion-safe:group-hover:translate-x-1 md:block"
+							>
+								→
+							</span>
+						</a>
+					</div>
+				</li>
+			))}
+		</ul>
+	</section>
+
+	<section class="mx-auto max-w-6xl px-6 pb-28 md:px-10 md:pb-48">
+		<div data-editorial-reveal>
+			<p
+				class="max-w-4xl font-display text-3xl leading-[1.2] tracking-tight text-balance md:text-6xl"
+			>
+				{m.site_description()}
+			</p>
+			<a
+				href={`${prefix}/about/`}
+				class="mt-10 inline-block border-b border-ink pb-1 text-sm transition-opacity hover:opacity-50"
+				>{m.nav_about()}</a
+			>
+		</div>
+	</section>
 </Layout>
+
+<style>
+.hero-field {
+	opacity: calc(1 - var(--p, 0) * 0.9);
+}
+.hero-copy {
+	transform: translateY(calc(var(--p, 0) * -9vh));
+	opacity: clamp(0, calc(1 - var(--p, 0) * 1.1), 1);
+}
+.hero-line {
+	transition: transform 1300ms cubic-bezier(0.2, 0.8, 0.1, 1);
+}
+.hero-line:is(em) {
+	transition-delay: 120ms;
+}
+.hero-meta {
+	transition: opacity 1s 700ms;
+}
+:global(html[data-editorial-loading]) .hero-line {
+	transform: translateY(115%);
+	transition: none;
+}
+:global(html[data-editorial-loading]) .hero-meta {
+	opacity: 0;
+	transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.hero-copy,
+	.hero-field {
+		transform: none;
+		opacity: 1;
+	}
+}
+</style>
+
+<script>
+// [DOC] https://docs.astro.build/en/guides/view-transitions/#script-behavior-with-view-transitions
+let homeEffects: (() => void) | undefined;
+document.addEventListener("astro:page-load", () => {
+	homeEffects?.();
+	const hero = document.querySelector<HTMLElement>("[data-editorial-hero]");
+	if (!hero) return;
+	let frame = 0;
+	const onScroll = () => {
+		if (frame) return;
+		frame = requestAnimationFrame(() => {
+			frame = 0;
+			hero.style.setProperty(
+				"--p",
+				String(Math.min(window.scrollY / window.innerHeight, 1)),
+			);
+		});
+	};
+	onScroll();
+	window.addEventListener("scroll", onScroll, { passive: true });
+	homeEffects = () => {
+		cancelAnimationFrame(frame);
+		window.removeEventListener("scroll", onScroll);
+		homeEffects = undefined;
+	};
+});
+document.addEventListener("astro:before-swap", () => homeEffects?.());
+</script>

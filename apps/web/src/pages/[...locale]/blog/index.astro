@@ -1,11 +1,11 @@
 ---
-import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import { m } from "@fiori/i18n/messages";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
-import FormattedDate from "@fiori/web/components/FormattedDate.astro";
+import EditorialPageHead from "@fiori/ui/components/editorial/EditorialPageHead.vue";
+import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
 import Layout from "@fiori/web/layouts/Layout.astro";
-import { groupBySlug, pickVersion } from "@fiori/web/lib/blog";
+import { groupBySlug, pickVersion, splitEntryId } from "@fiori/web/lib/blog";
 
 export function getStaticPaths() {
 	return locales.map((locale) =>
@@ -17,8 +17,6 @@ export function getStaticPaths() {
 
 const defaultLocale = baseLocale;
 const locale = Astro.currentLocale ?? defaultLocale;
-const prefix = locale === defaultLocale ? "" : `/${locale}`;
-
 // 每个 slug 都出现在列表里；本语言缺失时回退默认语言并打「未翻译」标
 const posts = [...groupBySlug(await getCollection("blog"))]
 	.map(([slug, versions]) => {
@@ -36,41 +34,61 @@ const posts = [...groupBySlug(await getCollection("blog"))]
 	description={m.site_description()}
 	translatedLocales={[...locales]}
 >
-	<h1 class="text-4xl font-bold tracking-tight text-ink">
-		{m.nav_blog()}
-	</h1>
-	<ul class="mt-10 grid gap-8 sm:grid-cols-2">
-		{posts.map(({ slug, entry, isFallback }, index) => (
-			<li class={index === 0 ? "sm:col-span-2" : undefined}>
-				<a href={`${prefix}/blog/${slug}/`} class="group block no-underline">
-					{entry.data.heroImage && (
-						<Image
-							width={720}
-							height={360}
-							src={entry.data.heroImage}
-							alt=""
-							class="mb-4 w-full rounded-xl object-cover shadow-card transition-shadow group-hover:shadow-lg"
-						/>
-					)}
-					<h2
-						class={
-							index === 0
-								? "text-2xl font-semibold text-ink transition-colors group-hover:text-accent sm:text-3xl"
-								: "text-2xl font-semibold text-ink transition-colors group-hover:text-accent"
-						}
+	<div class="page-in">
+		<EditorialPageHead
+			no="01"
+			title={m.nav_blog()}
+			sub={m.site_description()}
+		/>
+		<ul class="border-t border-rule">
+			{posts.map(({ slug, entry, isFallback }, index) => {
+				const entryLocale = splitEntryId(entry.id).locale;
+				const hrefPrefix =
+					entryLocale === defaultLocale ? "" : `/${entryLocale}`;
+				const metadataLang =
+					!isFallback || entry.data.partial ? entryLocale : defaultLocale;
+				return (
+					<li
+						class="border-b border-rule"
+						data-editorial-reveal
+						style={`--editorial-delay: ${Math.min(index, 5) * 80}ms`}
 					>
-						{entry.data.title}
-					</h2>
-					<p class="mt-1 text-sm text-muted">
-						<FormattedDate date={entry.data.pubDate} />
-					</p>
-					{isFallback && (
-						<span class="mt-2 inline-block rounded bg-line/50 px-2 py-0.5 text-xs text-muted">
-							{m.post_untranslated()}
-						</span>
-					)}
-				</a>
-			</li>
-		))}
-	</ul>
+						<a
+							href={`${hrefPrefix}/blog/${slug}/`}
+							class="group block py-8 no-underline"
+						>
+							<div class="flex items-baseline justify-between gap-4 text-sm text-muted">
+								<span aria-hidden="true">
+									{String(index + 1).padStart(2, "0")}
+								</span>
+								<FormattedDate
+									locale={Astro.currentLocale}
+									date={entry.data.pubDate}
+								/>
+							</div>
+							<h2
+								class="mt-4 font-display text-3xl font-normal tracking-tight text-ink motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:translate-x-2 motion-safe:group-focus-visible:translate-x-2"
+								lang={metadataLang}
+							>
+								{entry.data.title}
+							</h2>
+							<p
+								class="mt-3 line-clamp-2 leading-relaxed text-muted"
+								lang={metadataLang}
+							>
+								{entry.data.description}
+							</p>
+							{isFallback && (
+								<p class="mt-2 text-xs text-muted">
+									{entry.data.partial
+										? m.translation_partial()
+										: m.post_untranslated()}
+								</p>
+							)}
+						</a>
+					</li>
+				);
+			})}
+		</ul>
+	</div>
 </Layout>

@@ -17,7 +17,7 @@ import {
 	watch,
 } from "vue";
 
-import { localeUrl } from "../lib/locale";
+import { localeUrl } from "../../lib/locale";
 
 const props = withDefaults(
 	defineProps<{ locale?: string; pathname?: string }>(),
