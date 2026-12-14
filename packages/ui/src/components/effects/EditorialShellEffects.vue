@@ -126,8 +126,15 @@ function startCursor(
 	}
 
 	function usesNativeCursor(target: EventTarget | null) {
-		return !(target instanceof Element) || !document.body.contains(target) ||
-			Boolean(target.closest("iframe, input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
+		return (
+			!(target instanceof Element) ||
+			!document.body.contains(target) ||
+			Boolean(
+				target.closest(
+					"iframe, input, textarea, select, [contenteditable]:not([contenteditable='false'])",
+				),
+			)
+		);
 	}
 
 	function move(event: PointerEvent) {
@@ -135,17 +142,20 @@ function startCursor(
 		if (
 			event.pointerType !== "mouse" ||
 			root.hasAttribute(loadingAttribute) ||
-			clientX < 0 || clientX >= root.clientWidth ||
-			clientY < 0 || clientY >= root.clientHeight ||
+			clientX < 0 ||
+			clientX >= root.clientWidth ||
+			clientY < 0 ||
+			clientY >= root.clientHeight ||
 			usesNativeCursor(target)
 		) {
 			hide();
 			return;
 		}
 		element.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
-		const label = target instanceof Element
-			? target.closest("[data-cursor]")?.getAttribute("data-cursor")
-			: null;
+		const label =
+			target instanceof Element
+				? target.closest("[data-cursor]")?.getAttribute("data-cursor")
+				: null;
 		if (text.textContent !== (label ?? "")) text.textContent = label ?? "";
 		element.toggleAttribute("data-labelled", Boolean(label));
 		element.setAttribute("data-visible", "");
@@ -290,9 +300,19 @@ onBeforeUnmount(() => {
 
 	/* Derive native-cursor hiding from the visible ring, so removing it restores the default. */
 	html:not([data-editorial-loading]) body:has(.editorial-cursor[data-visible]),
-	html:not([data-editorial-loading]) body:has(.editorial-cursor[data-visible])
-		*:not(:is(iframe, input, textarea, select, [contenteditable]:not([contenteditable='false']), [contenteditable]:not([contenteditable='false']) *)) {
-		cursor: none !important;
+	html:not([data-editorial-loading])
+		body:has(.editorial-cursor[data-visible])
+		*:not(
+			:is(
+				iframe,
+				input,
+				textarea,
+				select,
+				[contenteditable]:not([contenteditable="false"]),
+				[contenteditable]:not([contenteditable="false"]) *
+			)
+		) {
+		cursor: none;
 	}
 
 	.editorial-ring {

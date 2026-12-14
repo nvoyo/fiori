@@ -104,7 +104,9 @@ function updateInk() {
 		.split(/\s+/)
 		.map(Number);
 	uniforms.uInk.value.set(tone[0] ?? 0, tone[1] ?? 0, tone[2] ?? 0);
-	uniforms.uContrastBoost.value = Number(style.getPropertyValue("--editorial-particle-boost"));
+	uniforms.uContrastBoost.value = Number(
+		style.getPropertyValue("--editorial-particle-boost"),
+	);
 }
 
 function onPointer(event: PointerEvent) {

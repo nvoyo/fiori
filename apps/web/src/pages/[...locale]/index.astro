@@ -65,10 +65,14 @@ const marquee = [m.site_title(), m.nav_blog(), m.nav_about()];
 				<p class="max-w-xs leading-relaxed">
 					{m.site_description()}
 				</p>
-				<a href="#writing" class="flex min-h-11 items-end gap-3 justify-self-end">
+				<a
+					href="#writing"
+					class="flex min-h-11 items-end gap-3 justify-self-end"
+				>
 					<span class="text-right"
 						><span class="block text-muted"
-							>{m.home_scroll()}</span>{m.home_index()}</span
+							>{m.home_scroll()}</span
+						>{m.home_index()}</span
 					>
 					<span
 						class="relative h-10 w-px overflow-hidden bg-ink/15"
