@@ -7,6 +7,9 @@ translations:
   zh:
     title: "第一篇"
     description: "占位描述"
+  ja:
+    title: "最初の始まり"
+    description: "こんにちは"
 ---
 
 Hello World!

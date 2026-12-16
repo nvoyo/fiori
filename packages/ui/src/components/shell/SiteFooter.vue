@@ -2,7 +2,7 @@
 import { m } from "@fiori/i18n/messages";
 import type { Locale } from "@fiori/i18n/runtime";
 
-import { siGithub, siMastodon, siX } from "simple-icons";
+import { siBilibili, siBluesky, siGithub } from "simple-icons";
 
 const props = defineProps<{
 	locale: Locale;
@@ -14,20 +14,20 @@ const year = new Date().getFullYear();
 const newTab = m.link_new_tab({}, messages);
 const socials = [
 	{
-		name: "mastodon",
-		href: "https://m.webtoo.ls/@gintamashiichan",
-		label: m.footer_mastodon({}, messages),
-		icon: siMastodon.path,
+		name: "Bilibili",
+		href: "https://space.bilibili.com/9760611",
+		label: m.footer_bilibili({}, messages),
+		icon: siBilibili.path,
 	},
 	{
-		name: "x",
-		href: "https://twitter.com/astrodotbuild",
-		label: m.footer_twitter({}, messages),
-		icon: siX.path,
+		name: "bluesky",
+		href: "https://bsky.app/profile/asc.pub",
+		label: m.footer_bluesky({}, messages),
+		icon: siBluesky.path,
 	},
 	{
 		name: "github",
-		href: "https://github.com/withastro/astro",
+		href: "https://github.com/nvoyo/fiori",
 		label: m.footer_github({}, messages),
 		icon: siGithub.path,
 	},

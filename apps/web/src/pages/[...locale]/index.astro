@@ -23,7 +23,12 @@ const posts = [...groupBySlug(await getCollection("blog"))]
 	.sort((a, b) => +b.entry.data.pubDate - +a.entry.data.pubDate);
 const headline = m.home_hero_title();
 const split = headline.match(/^(.+?[,，、])\s*(.+)$/u);
-const marquee = [m.site_title(), m.nav_blog(), m.nav_about()];
+const marquee: string[] = [];
+posts.forEach(({ entry }) => {
+	posts.length < 3
+		? marquee.push(entry.data.title, entry.data.description)
+		: marquee.push(entry.data.title);
+});
 ---
 
 <Layout
@@ -121,41 +126,44 @@ const marquee = [m.site_title(), m.nav_blog(), m.nav_about()];
 				>{m.home_all_writing()} →</a
 			>
 		</div>
+
 		<ul class="border-t border-rule md:[&:hover>li:not(:hover)]:opacity-25">
-			{posts.map(({ slug, entry, isFallback }, index) => (
-				<li class="border-b border-rule transition-opacity duration-500">
-					<div
-						data-editorial-reveal
-						style={`--editorial-delay:${index * 90}ms`}
-					>
-						<a
-							href={`${prefix}/blog/${slug}/`}
-							data-cursor={m.home_view()}
-							class="group grid grid-cols-[2.5rem_1fr] items-baseline gap-y-2 py-7 md:grid-cols-[4rem_1fr_auto_2rem] md:gap-x-6 md:py-11"
+			{posts.map(({ slug, entry, isFallback }, index) =>
+				index < 3 ? (
+					<li class={`border-b border-rule transition-opacity duration-500`}>
+						<div
+							data-editorial-reveal
+							style={`--editorial-delay:${index * 90}ms`}
 						>
-							<span class="text-sm text-muted">
-								{String(index + 1).padStart(2, "0")}
-							</span>
-							<h3 class="font-display text-3xl leading-tight tracking-tight transition-transform duration-500 ease-out motion-safe:group-hover:translate-x-4 md:text-5xl">
-								{entry.data.title}
-							</h3>
-							<span class="col-start-2 text-sm text-muted md:col-start-auto">
-								<FormattedDate
-									locale={Astro.currentLocale}
-									date={entry.data.pubDate}
-								/>
-								{isFallback && <span> · {m.post_untranslated()}</span>}
-							</span>
-							<span
-								aria-hidden="true"
-								class="hidden text-xl transition-transform duration-500 motion-safe:group-hover:translate-x-1 md:block"
+							<a
+								href={`${prefix}/blog/${slug}/`}
+								data-cursor={m.home_view()}
+								class="group grid grid-cols-[2.5rem_1fr] items-baseline gap-y-2 py-7 md:grid-cols-[4rem_1fr_auto_2rem] md:gap-x-6 md:py-11"
 							>
-								→
-							</span>
-						</a>
-					</div>
-				</li>
-			))}
+								<span class="text-sm text-muted">
+									{String(index + 1).padStart(2, "0")}
+								</span>
+								<h3 class="font-display text-3xl leading-tight tracking-tight transition-transform duration-500 ease-out motion-safe:group-hover:translate-x-4 md:text-5xl">
+									{entry.data.title}
+								</h3>
+								<span class="col-start-2 text-sm text-muted md:col-start-auto">
+									<FormattedDate
+										locale={Astro.currentLocale}
+										date={entry.data.pubDate}
+									/>
+									{isFallback && <span> · {m.post_untranslated()}</span>}
+								</span>
+								<span
+									aria-hidden="true"
+									class="hidden text-xl transition-transform duration-500 motion-safe:group-hover:translate-x-1 md:block"
+								>
+									→
+								</span>
+							</a>
+						</div>
+					</li>
+				) : null,
+			)}
 		</ul>
 	</section>
 
