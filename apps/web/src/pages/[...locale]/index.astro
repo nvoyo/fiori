@@ -29,6 +29,8 @@ posts.forEach(({ entry }) => {
 		? marquee.push(entry.data.title, entry.data.description)
 		: marquee.push(entry.data.title);
 });
+const marqueeSeconds = 45;
+const marqueeInitialCopies = 6;
 ---
 
 <Layout
@@ -94,17 +96,24 @@ posts.forEach(({ entry }) => {
 	<div
 		class="overflow-hidden border-y border-rule bg-paper/60 py-5"
 		aria-hidden="true"
+		data-marquee
 	>
 		<div
 			class="flex w-max animate-[marquee_45s_linear_infinite] motion-reduce:animate-none"
+			data-marquee-track
+			style={`animation-duration:${(marqueeSeconds * marqueeInitialCopies) / 2}s`}
 		>
 			{[0, 1].map(() => (
-				<div class="flex shrink-0 items-center">
-					{[...marquee, ...marquee].map((label) => (
-						<span class="flex items-center font-display text-3xl italic md:text-4xl">
-							<span class="px-6 md:px-10">{label}</span>
-							<span class="text-muted">/</span>
-						</span>
+				<div class="flex shrink-0 items-center" data-marquee-group>
+					{Array.from({ length: marqueeInitialCopies }).map(() => (
+						<div class="flex shrink-0 items-center" data-marquee-copy>
+							{marquee.map((label) => (
+								<span class="flex items-center font-display text-3xl italic md:text-4xl">
+									<span class="px-6 md:px-10">{label}</span>
+									<span class="text-muted">/</span>
+								</span>
+							))}
+						</div>
 					))}
 				</div>
 			))}
@@ -219,27 +228,83 @@ posts.forEach(({ entry }) => {
 
 <script>
 // [DOC] https://docs.astro.build/en/guides/view-transitions/#script-behavior-with-view-transitions
+const MARQUEE_BASE_SECONDS = 45;
+
+function setupMarquee(): (() => void) | undefined {
+	const container = document.querySelector<HTMLElement>("[data-marquee]");
+	const track = container?.querySelector<HTMLElement>("[data-marquee-track]");
+	const groups = track
+		? [...track.querySelectorAll<HTMLElement>("[data-marquee-group]")]
+		: [];
+	const template = groups[0]?.firstElementChild as HTMLElement | null;
+	if (!container || !track || groups.length !== 2 || !template) return;
+
+	let frame = 0;
+	let stopped = false;
+	const update = () => {
+		if (stopped || frame) return;
+		frame = requestAnimationFrame(() => {
+			frame = 0;
+			if (stopped) return;
+			const copyWidth = template.getBoundingClientRect().width;
+			const viewportWidth = container.clientWidth;
+			if (!copyWidth || !viewportWidth) return;
+			// Each half must be wider than the viewport so the -50% loop has no gap.
+			const copies = Math.max(2, Math.ceil(viewportWidth / copyWidth) + 1);
+			if (groups[0].children.length === copies) return;
+			for (const group of groups) {
+				while (group.children.length < copies) {
+					group.append(template.cloneNode(true));
+				}
+				while (group.children.length > copies) {
+					group.lastElementChild?.remove();
+				}
+			}
+			track.style.animationDuration = `${(MARQUEE_BASE_SECONDS * copies) / 2}s`;
+		});
+	};
+	update();
+	const observer =
+		typeof ResizeObserver === "undefined"
+			? undefined
+			: new ResizeObserver(update);
+	observer?.observe(container);
+	document.fonts?.ready.then(update).catch(() => {});
+	return () => {
+		stopped = true;
+		cancelAnimationFrame(frame);
+		observer?.disconnect();
+	};
+}
+
 let homeEffects: (() => void) | undefined;
 document.addEventListener("astro:page-load", () => {
 	homeEffects?.();
+	const cleanups: (() => void)[] = [];
+	const marqueeCleanup = setupMarquee();
+	if (marqueeCleanup) cleanups.push(marqueeCleanup);
 	const hero = document.querySelector<HTMLElement>("[data-editorial-hero]");
-	if (!hero) return;
-	let frame = 0;
-	const onScroll = () => {
-		if (frame) return;
-		frame = requestAnimationFrame(() => {
-			frame = 0;
-			hero.style.setProperty(
-				"--p",
-				String(Math.min(window.scrollY / window.innerHeight, 1)),
-			);
+	if (hero) {
+		let frame = 0;
+		const onScroll = () => {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				hero.style.setProperty(
+					"--p",
+					String(Math.min(window.scrollY / window.innerHeight, 1)),
+				);
+			});
+		};
+		onScroll();
+		window.addEventListener("scroll", onScroll, { passive: true });
+		cleanups.push(() => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("scroll", onScroll);
 		});
-	};
-	onScroll();
-	window.addEventListener("scroll", onScroll, { passive: true });
+	}
 	homeEffects = () => {
-		cancelAnimationFrame(frame);
-		window.removeEventListener("scroll", onScroll);
+		for (const cleanup of cleanups) cleanup();
 		homeEffects = undefined;
 	};
 });
