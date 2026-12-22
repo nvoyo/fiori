@@ -164,6 +164,8 @@ const localeScript = `(function () {
 		</a>
 		<EditorialShellEffects client:load locale={uiLocale} home={home} />
 		<EditorialShellReveal client:load />
+		<!-- Mount viewport-fixed effects outside transformed page wrappers. -->
+		<slot name="reading-progress" />
 		<div class="relative z-10 flex min-h-dvh flex-col">
 			<SiteHeader
 				locale={uiLocale}

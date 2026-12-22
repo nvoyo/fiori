@@ -54,8 +54,8 @@ const formatDate = (date: Date) =>
 	translatedLocales={translatedLocales}
 	type="article"
 >
+	<EditorialReadingProgress slot="reading-progress" client:load />
 	<article>
-		<EditorialReadingProgress client:load />
 		<div class="page-in">
 			<a
 				href={blogHref}

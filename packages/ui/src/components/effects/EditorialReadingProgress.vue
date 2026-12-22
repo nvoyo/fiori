@@ -7,8 +7,7 @@ let cleanup: (() => void) | undefined;
 
 onMounted(() => {
 	const element = track.value;
-	const article = element?.closest("article");
-	if (!element?.isConnected || !article) return;
+	if (!element?.isConnected) return;
 
 	const listeners = new AbortController();
 	const { signal } = listeners;
@@ -17,7 +16,8 @@ onMounted(() => {
 		if (signal.aborted) return;
 		if (!body) {
 			// The island can hydrate before its later siblings have streamed in.
-			body = article.querySelector<HTMLElement>("[data-editorial-body]");
+			// This sits outside the page wrapper so `fixed` is relative to the viewport.
+			body = document.querySelector<HTMLElement>("[data-editorial-body]");
 			if (!body) return;
 			observer?.observe(body);
 		}
@@ -60,11 +60,15 @@ onBeforeUnmount(() => cleanup?.());
 	<div
 		ref="track"
 		aria-hidden="true"
-		class="pointer-events-none fixed inset-x-0 top-0 z-40 block h-0.5"
+		class="pointer-events-none fixed inset-x-0 top-3 z-[85] mx-auto flex h-1 w-full max-w-2xl items-center px-6"
 	>
-		<span
-			class="block h-full origin-left bg-ink"
-			:style="{ scale: `${progress} 1` }"
-		></span>
+		<div
+			class="h-0.5 w-full overflow-hidden rounded-full bg-muted/25 dark:bg-ink/20"
+		>
+			<span
+				class="block h-full origin-left rounded-full bg-muted dark:bg-ink"
+				:style="{ scale: `${progress} 1` }"
+			></span>
+		</div>
 	</div>
 </template>
