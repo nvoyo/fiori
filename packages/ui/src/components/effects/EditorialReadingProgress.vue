@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 
 const track = useTemplateRef<HTMLElement>("track");
 const progress = ref(0);
+const hidden = ref(false);
 let cleanup: (() => void) | undefined;
 
 onMounted(() => {
@@ -15,8 +16,6 @@ onMounted(() => {
 	const update = () => {
 		if (signal.aborted) return;
 		if (!body) {
-			// The island can hydrate before its later siblings have streamed in.
-			// This sits outside the page wrapper so `fixed` is relative to the viewport.
 			body = document.querySelector<HTMLElement>("[data-editorial-body]");
 			if (!body) return;
 			observer?.observe(body);
@@ -26,7 +25,13 @@ onMounted(() => {
 			0,
 			body.getBoundingClientRect().bottom + scroll - window.innerHeight,
 		);
-		progress.value = end > 0 ? Math.max(0, Math.min(scroll / end, 1)) : 0;
+		if (end <= 0) {
+			hidden.value = true;
+			progress.value = 1;
+			return;
+		}
+		hidden.value = false;
+		progress.value = Math.max(0, Math.min(scroll / end, 1));
 	};
 
 	const observer =
@@ -58,6 +63,7 @@ onBeforeUnmount(() => cleanup?.());
 
 <template>
 	<div
+		v-show="!hidden"
 		ref="track"
 		aria-hidden="true"
 		class="pointer-events-none fixed inset-x-0 top-3 z-[85] mx-auto flex h-1 w-full max-w-2xl items-center px-6"
