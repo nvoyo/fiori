@@ -2,13 +2,20 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
 import BlogPost from "@fiori/web/layouts/BlogPost.astro";
-import { groupBySlug, pickVersion, splitEntryId } from "@fiori/web/lib/blog";
+import {
+	getPostNavigation,
+	groupBySlug,
+	type PostLink,
+	pickVersion,
+	splitEntryId,
+} from "@fiori/web/lib/blog";
 
 type Props = {
 	post: CollectionEntry<"blog">;
 	translations: string[];
 	position: number;
-	next?: { href: string; title: string; lang: string };
+	previous?: PostLink;
+	next?: PostLink;
 };
 
 export async function getStaticPaths() {
@@ -35,20 +42,7 @@ export async function getStaticPaths() {
 				const entry = versions.get(code);
 				return entry !== undefined && entry.data.translated !== false;
 			});
-			const following =
-				posts.length > 1 ? posts[(index + 1) % posts.length] : undefined;
-			const nextLocale = following && splitEntryId(following.entry.id).locale;
-			const next =
-				following && nextLocale
-					? {
-							href: `${nextLocale === baseLocale ? "" : `/${nextLocale}`}/blog/${following.slug}/`,
-							title: following.entry.data.title,
-							lang:
-								!following.isFallback || following.entry.data.partial
-									? nextLocale
-									: baseLocale,
-						}
-					: undefined;
+			const { previous, next } = getPostNavigation(posts, index, baseLocale);
 
 			return {
 				params: { locale: locale === baseLocale ? undefined : locale, slug },
@@ -56,6 +50,7 @@ export async function getStaticPaths() {
 					post,
 					translations: [...translations],
 					position: index + 1,
+					previous,
 					next,
 				},
 			};
@@ -63,7 +58,7 @@ export async function getStaticPaths() {
 	});
 }
 
-const { post, translations, position, next } = Astro.props;
+const { post, translations, position, previous, next } = Astro.props;
 const { slug } = splitEntryId(post.id);
 const { Content } = await render(post);
 ---
@@ -73,6 +68,7 @@ const { Content } = await render(post);
 	commentTerm={slug}
 	translatedLocales={translations}
 	position={position}
+	previous={previous}
 	next={next}
 >
 	<Content />

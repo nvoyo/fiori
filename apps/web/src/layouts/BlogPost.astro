@@ -6,6 +6,7 @@ import { baseLocale } from "@fiori/i18n/runtime";
 import CommentGiscus from "@fiori/ui/components/comments/CommentGiscus.vue";
 import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
 import EditorialReadingProgress from "@fiori/ui/components/effects/EditorialReadingProgress.vue";
+import type { PostLink } from "@fiori/web/lib/blog";
 import Layout from "./Layout.astro";
 
 type Props = CollectionEntry<"blog">["data"] & {
@@ -14,7 +15,8 @@ type Props = CollectionEntry<"blog">["data"] & {
 	/** 真正有译文的语言列表 */
 	translatedLocales?: string[];
 	position: number;
-	next?: { href: string; title: string; lang: string };
+	previous?: PostLink;
+	next?: PostLink;
 };
 
 const {
@@ -28,6 +30,7 @@ const {
 	partial,
 	translatedLocales,
 	position,
+	previous,
 	next,
 } = Astro.props;
 
@@ -110,23 +113,43 @@ const formatDate = (date: Date) =>
 			</div>
 		</div>
 
-		{next && (
-			<a
-				href={next.href}
-				rel="next"
-				class="group mt-24 block border-t border-ink pt-6 no-underline"
+		{(previous || next) && (
+			<nav
+				aria-label={m.post_navigation()}
+				class="mt-24 grid gap-12 border-t border-ink pt-6 md:grid-cols-2 md:gap-x-8"
 				data-editorial-reveal
 			>
-				<span class="text-sm text-muted" lang={locale}>
-					{m.post_next()} <span aria-hidden="true">→</span>
-				</span>
-				<span
-					class="mt-4 block font-display text-3xl tracking-tight text-ink motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:translate-x-2 motion-safe:group-focus-visible:translate-x-2 md:text-4xl"
-					lang={next.lang}
-				>
-					{next.title}
-				</span>
-			</a>
+				{previous && (
+					<a href={previous.href} rel="prev" class="group block no-underline">
+						<span class="text-sm text-muted" lang={locale}>
+							<span aria-hidden="true">←</span> {m.post_prev()}
+						</span>
+						<span
+							class="mt-4 block font-display text-3xl tracking-tight text-ink motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:-translate-x-2 motion-safe:group-focus-visible:-translate-x-2 md:text-4xl"
+							lang={previous.lang}
+						>
+							{previous.title}
+						</span>
+					</a>
+				)}
+				{next && (
+					<a
+						href={next.href}
+						rel="next"
+						class="group block no-underline md:col-start-2 md:text-right"
+					>
+						<span class="text-sm text-muted" lang={locale}>
+							{m.post_next()} <span aria-hidden="true">→</span>
+						</span>
+						<span
+							class="mt-4 block font-display text-3xl tracking-tight text-ink motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:translate-x-2 motion-safe:group-focus-visible:translate-x-2 md:text-4xl"
+							lang={next.lang}
+						>
+							{next.title}
+						</span>
+					</a>
+				)}
+			</nav>
 		)}
 
 		{commentTerm && (

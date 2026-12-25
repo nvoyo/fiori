@@ -11,6 +11,8 @@
 	"footer_github": "GitHub リポジトリへ",
 	"loading_label": "読み込み中",
 	"post_next": "次の記事",
+	"post_prev": "前の記事",
+	"post_navigation": "記事ナビゲーション",
 	"post_last_updated": "最終更新日 {date}",
 	"post_untranslated": "未翻訳",
 	"post_fallback_notice": "この記事はまだ翻訳されていません。原文を表示しています。",

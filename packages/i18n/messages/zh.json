@@ -11,6 +11,8 @@
 	"footer_github": "前往 GitHub 仓库",
 	"loading_label": "加载中",
 	"post_next": "下一篇",
+	"post_prev": "上一篇",
+	"post_navigation": "文章导航",
 	"post_last_updated": "最后更新于 {date}",
 	"post_untranslated": "未翻译",
 	"post_fallback_notice": "这篇文章还没有翻译，下面是原文。",

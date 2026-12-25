@@ -11,6 +11,8 @@
 	"footer_github": "Go to GitHub repo",
 	"loading_label": "Loading",
 	"post_next": "Next post",
+	"post_prev": "Previous post",
+	"post_navigation": "Post navigation",
 	"post_last_updated": "Last updated on {date}",
 	"post_untranslated": "Not translated",
 	"post_fallback_notice": "This post has not been translated yet. Showing the original.",
