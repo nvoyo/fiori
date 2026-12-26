@@ -33,12 +33,8 @@ const links = [
 
 <template>
 	<header
-		class="z-20 mx-auto w-full px-6"
-		:class="
-			home
-				? 'absolute inset-x-0 top-0 max-w-6xl md:px-10'
-				: 'relative max-w-2xl'
-		"
+		class="z-20 mx-auto w-full max-w-6xl px-6 md:px-10"
+		:class="home ? 'absolute inset-x-0 top-0' : 'relative'"
 	>
 		<div
 			class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-5 md:py-8"

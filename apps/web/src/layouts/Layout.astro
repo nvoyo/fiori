@@ -162,7 +162,7 @@ const localeScript = `(function () {
 		>
 			{m.skip_to_content({}, { locale: uiLocale })}
 		</a>
-		<EditorialShellEffects client:load locale={uiLocale} home={home} />
+		<EditorialShellEffects client:load locale={uiLocale} />
 		<EditorialShellReveal client:load />
 		<!-- Mount viewport-fixed effects outside transformed page wrappers. -->
 		<slot name="reading-progress" />

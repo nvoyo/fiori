@@ -3,7 +3,7 @@ import { m } from "@fiori/i18n/messages";
 import type { Locale } from "@fiori/i18n/runtime";
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 
-const props = defineProps<{ home: boolean; locale: Locale }>();
+const props = defineProps<{ locale: Locale }>();
 const loading = computed(() => m.loading_label({}, { locale: props.locale }));
 const loadingAttribute = "data-editorial-loading";
 const loaderVisible = ref(true);
@@ -207,8 +207,7 @@ onBeforeUnmount(() => {
 <template>
 	<div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0">
 		<div
-			class="mx-auto grid h-full grid-cols-2 border-x border-rule opacity-60 md:grid-cols-4"
-			:class="home ? 'max-w-6xl' : 'max-w-2xl'"
+			class="mx-auto grid h-full max-w-6xl grid-cols-2 border-x border-rule opacity-60 md:grid-cols-4"
 		>
 			<div class="border-r border-rule"></div>
 			<div class="md:border-r md:border-rule"></div>
