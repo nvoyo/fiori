@@ -3,7 +3,6 @@ import { m } from "@fiori/i18n/messages";
 import { baseLocale, isLocale, locales } from "@fiori/i18n/runtime";
 import "../styles/global.css";
 import { Font } from "astro:assets";
-import { getRelativeLocaleUrl } from "astro:i18n";
 import { ClientRouter } from "astro:transitions";
 import FallbackImage from "@fiori/content/assets/blog-placeholder-1.jpg";
 import EditorialShellEffects from "@fiori/ui/components/effects/EditorialShellEffects.vue";
@@ -167,14 +166,7 @@ const localeScript = `(function () {
 		<!-- Mount viewport-fixed effects outside transformed page wrappers. -->
 		<slot name="reading-progress" />
 		<div class="relative z-10 flex min-h-dvh flex-col">
-			<SiteHeader
-				locale={uiLocale}
-				pathname={pathname}
-				home={home}
-				homeHref={getRelativeLocaleUrl(uiLocale)}
-				blogHref={getRelativeLocaleUrl(uiLocale, "blog")}
-				aboutHref={getRelativeLocaleUrl(uiLocale, "about")}
-			>
+			<SiteHeader locale={uiLocale} pathname={pathname} home={home}>
 				<ThemeToggle slot="theme" client:load locale={uiLocale} />
 				<LocaleToggle
 					slot="locale-control"

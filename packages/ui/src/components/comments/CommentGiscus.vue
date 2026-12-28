@@ -2,8 +2,10 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
 interface Props {
-	/** 评论 key，用不带语言前缀的 slug */
+	/** 不随界面语言变化的评论键。 */
 	term: string;
+	/** 启用 Giscus 严格匹配；旧博客讨论保持原有匹配方式。 */
+	strict?: boolean;
 	/** giscus 的 locale 代码，不是本项目的 locale（zh → zh-CN） */
 	lang?: string;
 	repo?: string;
@@ -36,9 +38,10 @@ function giscusTheme(): "dark" | "light" {
  */
 function mount(): void {
 	const el = host.value;
+	const { term, strict } = props;
 	// isConnected：旧组件卸载后，它挂在 document 上的 page-load 监听还可能被
 	// 触发，此时 el 已脱离文档，直接跳过
-	if (!el?.isConnected || el.dataset.mounted === "1") return;
+	if (!term || !el?.isConnected || el.dataset.mounted === "1") return;
 	el.dataset.mounted = "1";
 
 	const script = document.createElement("script");
@@ -52,7 +55,8 @@ function mount(): void {
 		"data-category": props.category,
 		"data-category-id": props.categoryId,
 		"data-mapping": "specific",
-		"data-term": props.term,
+		"data-term": term,
+		...(strict ? { "data-strict": "1" } : {}),
 		"data-reactions-enabled": "1",
 		"data-emit-metadata": "0",
 		"data-input-position": "bottom",

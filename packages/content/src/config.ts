@@ -32,13 +32,22 @@ const postSchema = ({ image }: SchemaContext) =>
 		...i18nFlags,
 	});
 
+const linkCardSchema = z.object({
+	name: z.string().trim().min(1),
+	url: z.url({ protocol: /^https?$/ }),
+	description: z.string().trim().min(1).optional(),
+	avatar: z.url({ protocol: /^https?$/ }).optional(),
+});
+
 /**
  * 静态页：没有发布日期、没有 hero，也不该为它们编造。
- * 与 postSchema 分开后 about 这类页面只需 title/description。
+ * 评论默认关闭，在 frontmatter 中用 comments: true 开启。
  */
 const pageSchema = z.object({
 	title: z.string(),
 	description: z.string(),
+	comments: z.boolean().default(false),
+	linkCards: z.array(linkCardSchema).default([]),
 	...i18nFlags,
 });
 

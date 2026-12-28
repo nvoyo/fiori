@@ -1,8 +1,10 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { m } from "@fiori/i18n/messages";
-import { baseLocale, locales } from "@fiori/i18n/runtime";
+import { baseLocale, isLocale, locales } from "@fiori/i18n/runtime";
+import CommentGiscus from "@fiori/ui/components/comments/CommentGiscus.vue";
 import EditorialPageHead from "@fiori/ui/components/editorial/EditorialPageHead.vue";
+import LinkCards from "@fiori/ui/components/editorial/LinkCards.vue";
 import Layout from "@fiori/web/layouts/Layout.astro";
 export async function getStaticPaths() {
 	// 整个站点只在这里读一次 pages collection；渲染用的 entry 通过 props 传下去
@@ -10,10 +12,15 @@ export async function getStaticPaths() {
 	const byId = new Map(pages.map((page) => [page.id, page]));
 	const slugs = [
 		...new Set(pages.map((page) => page.id.split("/").slice(1).join("/"))),
-	];
+	].sort();
+	// 博客列表占用 01；每个 slug 的各语言版本共用一个展示编号。
+	const numberedPages = slugs.map((slug, index) => ({
+		slug,
+		pageNumber: String(index + 2).padStart(2, "0"),
+	}));
 
 	return locales.flatMap((locale) =>
-		slugs.map((slug) => {
+		numberedPages.map(({ slug, pageNumber }) => {
 			const page =
 				byId.get(`${locale}/${slug}`) ?? byId.get(`${baseLocale}/${slug}`);
 			if (!page) {
@@ -28,7 +35,7 @@ export async function getStaticPaths() {
 			});
 			return {
 				params: locale === baseLocale ? { page: slug } : { locale, page: slug },
-				props: { page, translations: [...translations] },
+				props: { page, pageNumber, translations: [...translations] },
 			};
 		}),
 	);
@@ -36,17 +43,21 @@ export async function getStaticPaths() {
 
 type Props = {
 	page: CollectionEntry<"pages">;
+	pageNumber: string;
 	translations: string[];
 };
 
-const { page, translations } = Astro.props;
+const { page, pageNumber, translations } = Astro.props;
 const entryLocale = page.id.split("/")[0] ?? baseLocale;
-const uiLocale = Astro.currentLocale ?? baseLocale;
+const urlLocale = Astro.currentLocale;
+const uiLocale = isLocale(urlLocale) ? urlLocale : baseLocale;
 const isFallback = page.data.translated === false || entryLocale !== uiLocale;
 const isPartial = page.data.partial === true;
 /** 正文实际语言：没有译文时 loader 塞的是默认语言正文，不能按 URL 语言算 */
 const contentLocale = page.data.translated === false ? baseLocale : entryLocale;
 const titleLocale = isPartial ? entryLocale : contentLocale;
+const commentLang = uiLocale === "zh" ? "zh-CN" : uiLocale;
+const linkCards = page.data.linkCards ?? [];
 
 const { Content } = await render(page);
 ---
@@ -58,7 +69,11 @@ const { Content } = await render(page);
 	translatedLocales={translations}
 >
 	<div class="page-in">
-		<EditorialPageHead no="02" title={page.data.title} lang={titleLocale}>
+		<EditorialPageHead
+			no={pageNumber}
+			title={page.data.title}
+			lang={titleLocale}
+		>
 			{(isFallback || isPartial) && (
 				<p class="mt-6 text-sm text-muted" lang={uiLocale}>
 					{isPartial ? m.translation_partial() : m.post_fallback_notice()}
@@ -72,5 +87,30 @@ const { Content } = await render(page);
 		>
 			<Content />
 		</div>
+		{linkCards.length > 0 && (
+			<LinkCards
+				cards={linkCards}
+				title={m.links_title({}, { locale: uiLocale })}
+				lang={uiLocale}
+			/>
+		)}
+		{page.data.comments && (
+			<section
+				class="mt-12 border-t border-rule pt-8"
+				lang={uiLocale}
+				aria-labelledby="page-comments-title"
+			>
+				<h2 id="page-comments-title" class="mb-4 font-display text-3xl">
+					{m.comments_title({}, { locale: uiLocale })}
+				</h2>
+				<CommentGiscus
+					client:visible
+					class="min-h-24"
+					term={`fiori-page-${Astro.params.page}`}
+					lang={commentLang}
+					strict
+				/>
+			</section>
+		)}
 	</div>
 </Layout>

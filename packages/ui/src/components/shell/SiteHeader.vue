@@ -1,24 +1,25 @@
 <script setup lang="ts">
 import { m } from "@fiori/i18n/messages";
 import type { Locale } from "@fiori/i18n/runtime";
+import { localeUrl } from "../../lib/locale";
 
 const props = defineProps<{
 	locale: Locale;
 	pathname: string;
 	home: boolean;
-	homeHref: string;
-	blogHref: string;
-	aboutHref: string;
 }>();
 
 const messages = { locale: props.locale };
+const homeHref = localeUrl(props.locale);
 const normalize = (path: string) => `${path.replace(/\/+$/, "")}/`;
 const here = normalize(props.pathname);
 const links = [
-	{ href: props.homeHref, label: m.nav_home({}, messages), section: false },
-	{ href: props.blogHref, label: m.nav_blog({}, messages), section: true },
-	{ href: props.aboutHref, label: m.nav_about({}, messages), section: true },
-].map(({ href, label, section }) => {
+	{ path: "/", label: m.nav_home({}, messages), section: false },
+	{ path: "/blog/", label: m.nav_blog({}, messages), section: true },
+	{ path: "/about/", label: m.nav_about({}, messages), section: true },
+	{ path: "/friends/", label: m.nav_friends({}, messages), section: false },
+].map(({ path: route, label, section }) => {
+	const href = localeUrl(props.locale, route);
 	const path = normalize(href);
 	const exact = here === path;
 	const active = exact || (section && here.startsWith(path));
