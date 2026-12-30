@@ -24,10 +24,10 @@ const CONTENT_ROOT = fileURLToPath(
 	new URL("../../../packages/content/src/", import.meta.url),
 );
 
-/** collection 名 → URL 前缀（与 apps/web/src/pages 下的路由一致） */
-const COLLECTION_PREFIX = {
+/** 源目录 → URL 前缀（博客 collection 的源目录是 posts）。 */
+const CONTENT_PREFIX = {
 	pages: "/",
-	blog: "/blog/",
+	posts: "/blog/",
 };
 
 /**
@@ -37,14 +37,7 @@ const COLLECTION_PREFIX = {
 function listMarkdown(dir) {
 	/** @type {string[]} */
 	let out = [];
-	/** @type {import("node:fs").Dirent[]} */
-	let entries;
-	try {
-		entries = readdirSync(dir, { withFileTypes: true });
-	} catch {
-		return out;
-	}
-	for (const entry of entries) {
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) out = out.concat(listMarkdown(full));
 		else if (/\.mdx?$/.test(entry.name)) out.push(full);
@@ -62,13 +55,13 @@ export function scanContentLocales(baseLocale) {
 	/** @type {Map<string, Set<string>>} */
 	const byPath = new Map();
 
-	for (const [collection, prefix] of Object.entries(COLLECTION_PREFIX)) {
-		for (const file of listMarkdown(join(CONTENT_ROOT, collection))) {
+	for (const [directory, prefix] of Object.entries(CONTENT_PREFIX)) {
+		for (const file of listMarkdown(join(CONTENT_ROOT, directory))) {
 			const contents = readFileSync(file, "utf-8");
 			const slug = file
 				.slice(CONTENT_ROOT.length)
 				.replace(/\\/g, "/")
-				.replace(new RegExp(`^${collection}/`), "")
+				.replace(new RegExp(`^${directory}/`), "")
 				.replace(/\.mdx?$/, "");
 
 			/** base 永远算一种；再加正文里所有 `<!-- locale:xx -->` 标记 */

@@ -26,7 +26,7 @@
 :root {
 	--editorial-paper: var(--color-zinc-50);
 	--editorial-ink: var(--color-zinc-950);
-	--editorial-muted: var(--color-zinc-400);
+	--editorial-muted: var(--color-zinc-600);
 	--editorial-surface: var(--color-white);
 	--editorial-rule: color-mix(in oklab, var(--editorial-ink) 10%, transparent);
 	--editorial-body:

@@ -137,6 +137,8 @@ export function singleFileI18n({
 
 				const slug = entry.replace(/\.(md|mdx)$/, "");
 				const sections = splitBodyByLocale(body);
+				const defaultBody =
+					sections.get(defaultLocale) ?? sections.get("__default__") ?? body;
 				const digest = generateDigest(contents);
 				// MDX 需要 deferredRender，和 glob.js 的判定一致
 				const isDeferred = "contentModuleTypes" in entryType;
@@ -156,8 +158,7 @@ export function singleFileI18n({
 							!sections.has(locale) &&
 							Object.keys(overrides).length > 0,
 					};
-					const localeBody =
-						sections.get(locale) ?? sections.get("__default__") ?? body;
+					const localeBody = sections.get(locale) ?? defaultBody;
 
 					const parsedData = await parseData({
 						id,
