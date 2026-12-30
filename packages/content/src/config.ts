@@ -32,11 +32,21 @@ const postSchema = ({ image }: SchemaContext) =>
 		...i18nFlags,
 	});
 
+const linkCardText = z.string().trim().min(1);
 const linkCardSchema = z.object({
-	name: z.string().trim().min(1),
+	name: linkCardText,
 	url: z.url({ protocol: /^https?$/ }),
-	description: z.string().trim().min(1).optional(),
+	description: linkCardText.optional(),
 	avatar: z.url({ protocol: /^https?$/ }).optional(),
+	translations: z
+		.record(
+			z.string(),
+			z.object({
+				name: linkCardText.optional(),
+				description: linkCardText.optional(),
+			}),
+		)
+		.optional(),
 });
 
 /**

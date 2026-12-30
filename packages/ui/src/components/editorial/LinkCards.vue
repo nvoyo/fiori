@@ -1,18 +1,38 @@
 <script setup lang="ts">
+import { baseLocale, type Locale } from "@fiori/i18n/runtime";
+import { computed } from "vue";
+
 interface LinkCard {
 	name: string;
 	url: string;
 	description?: string;
 	avatar?: string;
+	translations?: Partial<
+		Record<Locale, { name?: string; description?: string }>
+	>;
 }
 
-const { lang } = defineProps<{
+const { cards, lang } = defineProps<{
 	cards: readonly LinkCard[];
 	title: string;
-	lang: string;
+	lang: Locale;
 }>();
 
-const initials = new Intl.Segmenter(lang, { granularity: "grapheme" });
+const initials = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const localizedCards = computed(() =>
+	cards.map(({ name, url, description, avatar, translations }) => {
+		const translated = lang === baseLocale ? undefined : translations?.[lang];
+		return {
+			url,
+			avatar,
+			name: translated?.name ?? name,
+			nameLang: translated?.name === undefined ? baseLocale : lang,
+			description: translated?.description ?? description,
+			descriptionLang:
+				translated?.description === undefined ? baseLocale : lang,
+		};
+	}),
+);
 </script>
 
 <template>
@@ -22,7 +42,7 @@ const initials = new Intl.Segmenter(lang, { granularity: "grapheme" });
 		</h2>
 		<ul class="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
 			<li
-				v-for="({ name, url, description, avatar }, index) in cards"
+				v-for="({ name, nameLang, url, description, descriptionLang, avatar }, index) in localizedCards"
 				:key="`${url}:${index}`"
 				class="min-w-0"
 			>
@@ -50,11 +70,16 @@ const initials = new Intl.Segmenter(lang, { granularity: "grapheme" });
 					</span>
 					<span class="min-w-0 wrap-anywhere">
 						<span
+							:lang="nameLang"
 							class="block font-medium group-hover:underline group-focus-visible:underline"
 						>
 							{{ name }}
 						</span>
-						<span v-if="description" class="mt-1 block text-sm text-ink/75">
+						<span
+							v-if="description"
+							:lang="descriptionLang"
+							class="mt-1 block text-sm text-ink/75"
+						>
 							{{ description }}
 						</span>
 					</span>
