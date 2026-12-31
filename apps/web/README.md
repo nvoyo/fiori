@@ -1,57 +1,47 @@
 # @fiori/web
 
-Astro 站点本身。路由、布局、组件都在这里；文案在 `@fiori/i18n`，正文在 `@fiori/content`。
+Astro handles static routing, layouts, and building; `packages/ui` provides Vue components, and only components marked with `client:*` will be hydrated in the browser. UI text is located in `packages/i18n/messages` (using @fiori/i18n as an alias); `packages/content/` stores only Markdown (using @fiori/content as an alias); content collections, loaders, and validation rules are in `apps/web/src/lib/content/`
 
-## 目录
+## Local Development
 
-```text
-apps/web/
-├── public/                 # favicon 等原样拷贝的静态资源
-├── src/
-│   ├── assets/fonts/       # Atkinson 字体（astro:assets 的 Font 用）
-│   ├── components/         # 站点专属组件
-│   │   ├── BaseHead.astro  # <head>：SEO / hreflang / LocaleGuard
-│   │   └── FormattedDate.astro
-│   ├── layouts/
-│   │   ├── Layout.astro    # 页面外壳：skip-link / <main> / 页头页脚
-│   │   └── BlogPost.astro   # 文章页：hero 图 + JSON-LD
-│   ├── lib/blog.ts         # slug 分组 + 语言回退（列表页和详情页共用）
-│   ├── pages/
-│   │   ├── 404.astro        # 404，noindex
-│   │   ├── [...locale]/     # 所有页面都在这一层，defaultLocale 不带前缀
-│   │   │   ├── index.astro
-│   │   │   ├── [page].astro      # 静态页（about 等），schema 见 pageSchema
-│   │   │   └── blog/{index,[...slug]}.astro
-│   │   └── rss.xml.js
-│   ├── styles/global.css
-│   ├── content.config.ts   # re-export @fiori/content 的 collections
-│   └── middleware.ts       # 把当前 locale 注入 paraglide
-├── astro.config.mjs
-└── tsconfig.json
-```
-
-## 语言
-
-`locales` / `defaultLocale` 只有一个真源：`packages/i18n/project.inlang/settings.json`。
-
-- 路由：`[...locale]` 动态段，`defaultLocale` 不加前缀（`prefixDefaultLocale: false`）。
-- 文案：`m.xxx()` 来自 paraglide，编译期生成，类型安全。
-- 正文：`@fiori/content` 的 loader 把一个 md 文件展开成「语言数」个 entry。
-- 切换：`LocaleToggle.vue` 写 cookie，`LocaleGuard.astro` 在下次访问无前缀 URL 时跳回。
-- 缺译文：回退 `defaultLocale` 并显示「本文暂无 xx 译文」提示。
-
-加一门语言只需改 `settings.json` 的 `locales`，然后补 `messages/<locale>.json`。
-
-## 命令
+Run the following commands from the repository root directory; ensure the Node version matches the CI version (24):
 
 ```sh
-pnpm dev                       # turbo 运行 astro dev（仓库根目录执行）
-pnpm build                     # 输出到 dist/
-pnpm preview
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm check
+pnpm typecheck
+pnpm --filter @fiori/web test
+pnpm build                             # Outputs to apps/web/dist/
+pnpm --filter @fiori/web test:build      # Uses temporary content and a separate build directory
+pnpm --filter @fiori/web preview
 ```
 
-## 说明
+**Do not run the development server and `test:build` at the same time**
+Pulls are for verification only; when pushed to `dev`, `main`, or triggered manually, content is uploaded and deployed only after passing the same set of checks.
 
-- dev server 从仓库根目录用 `pnpm dev`（turbo）启动；`apps/web` 里没有 `astro dev --background` 这层封装。
-- 页头、页脚、语言/主题切换与 `LocaleGuard` 在 `packages/ui/src/components/`，`apps/web/src/components/` 只留站点独有的 `BaseHead.astro` / `FormattedDate.astro`。
-- 0 引用的 `src/consts.ts` 已删除，站点名/描述改由 `m.site_title()` / `m.site_description()` 提供。
+## Writing and Translation
+
+- Place blog posts in `packages/content/src/posts/` and regular pages in `packages/content/src/pages/`; use `.md` files for multilingual content.
+- Define languages and the default language in `packages/i18n/project.inlang/settings.json`. English URLs do not include a language prefix; Chinese and Japanese use `/zh/` and `/ja/`, respectively.
+- In the frontmatter of the same Markdown file, use the top-level `translations` section to translate the title and summary. Mark up sections of the main text with tags such as `<!-- locale:zh -->`; the original English text can be marked with `<!-- locale:en -->` or placed before the first such tag.
+- Pages without translations remain accessible, displaying the English content with a notice indicating that a translation is missing. The `canonical` tag points to the original English page, and these pages are not included in the sitemap as translations. RSS feeds provide only the default language version.
+
+### Links and Comments
+
+Add links to the frontmatter in `packages/content/src/pages/friends.md`. For each entry, specify the URL and avatar only once; the default language is English. The site name and description fall back to their respective fields:
+
+```yaml
+linkCards:
+  - name: Example Blog
+    url: https://example.com/
+    description: A blog about technology and everyday life.
+    translations:
+      zh:
+        name: 示例博客
+        description: 写技术，也写日常。
+      ja:
+        name: サンプルブログ
+```
+
+Comments are not displayed by default on regular pages; set `comments: true` as needed. All language versions of the same page share a single Giscus discussion thread.
