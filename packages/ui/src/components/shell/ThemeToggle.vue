@@ -12,10 +12,11 @@ const STORAGE_KEY = "fiori-theme";
 
 /**
  * 只用于 aria-pressed。图标显隐完全由 <html class="dark"> 驱动 —— 那个类在首屏
- * 绘制前就被 BaseHead 的内联脚本贴好了，服务端 HTML 猜不到主题，交给 CSS 就不会
+ * 绘制前就被布局的内联脚本贴好了，服务端 HTML 猜不到主题，交给 CSS 就不会
  * 出现「先显示太阳再跳成月亮」的闪烁。
  */
 const isDark = ref(false);
+let observer: MutationObserver | undefined;
 
 const current = computed<Locale>(() =>
 	isLocale(props.locale) ? props.locale : baseLocale,
@@ -38,14 +39,16 @@ function toggle() {
 
 onMounted(() => {
 	sync();
-	// after-swap 比 page-load 早：router 在 swap 后立刻发，page-load 要等 runScripts
-	document.addEventListener("astro:after-swap", sync);
-	document.addEventListener("astro:page-load", sync);
+	// 布局会在 Astro 导航或跨标签页同步时更新根节点的类名。
+	observer = new MutationObserver(sync);
+	observer.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["class"],
+	});
 });
 
 onBeforeUnmount(() => {
-	document.removeEventListener("astro:after-swap", sync);
-	document.removeEventListener("astro:page-load", sync);
+	observer?.disconnect();
 });
 </script>
 
