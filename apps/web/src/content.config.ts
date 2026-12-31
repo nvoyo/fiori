@@ -1,1 +1,1 @@
-export { blog, collections } from "@fiori/content/config";
+export { collections } from "./lib/content/config.ts";

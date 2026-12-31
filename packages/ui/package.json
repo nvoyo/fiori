@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		"./components/*": "./src/components/*",
+		"./lib/date": "./src/lib/date.ts",
 		"./tailwind.css": "./tailwind.css"
 	},
 	"dependencies": {

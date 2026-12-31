@@ -6,6 +6,7 @@ import { baseLocale } from "@fiori/i18n/runtime";
 import CommentGiscus from "@fiori/ui/components/comments/CommentGiscus.vue";
 import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
 import EditorialReadingProgress from "@fiori/ui/components/effects/EditorialReadingProgress.vue";
+import { formatCalendarDate } from "@fiori/ui/lib/date";
 import type { PostLink } from "@fiori/web/lib/blog";
 import Layout from "./Layout.astro";
 
@@ -40,13 +41,6 @@ const contentLocale = translated === false ? baseLocale : locale;
 const titleLocale = partial ? locale : contentLocale;
 const commentLang = locale === "zh" ? "zh-CN" : locale;
 const blogHref = `${locale === baseLocale ? "" : `/${locale}`}/blog/`;
-
-const formatDate = (date: Date) =>
-	date.toLocaleDateString(locale, {
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-	});
 ---
 
 <Layout
@@ -83,7 +77,11 @@ const formatDate = (date: Date) =>
 				>
 					<FormattedDate locale={Astro.currentLocale} date={pubDate} />
 					{updatedDate && (
-						<p>{m.post_last_updated({ date: formatDate(updatedDate) })}</p>
+						<p>
+							{m.post_last_updated({
+								date: formatCalendarDate(updatedDate, locale),
+							})}
+						</p>
 					)}
 				</div>
 				{(translated === false || partial) && (
@@ -105,7 +103,7 @@ const formatDate = (date: Date) =>
 				/>
 			)}
 			<div
-				class="prose prose-lg max-w-none font-body prose-headings:font-display prose-headings:font-medium prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink prose-blockquote:border-ink prose-blockquote:font-display prose-blockquote:text-ink prose-a:text-ink dark:prose-invert [&>p:first-child]:font-display [&>p:first-child]:text-2xl [&>p:first-child]:leading-snug"
+				class="prose prose-lg editorial-prose prose-blockquote:border-ink [&>p:first-child]:text-2xl [&>p:first-child]:leading-snug"
 				lang={contentLocale}
 				data-editorial-body
 			>

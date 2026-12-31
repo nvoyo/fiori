@@ -1,7 +1,8 @@
 // @ts-check
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseFrontmatter } from "astro/markdown";
 
 /**
  * sitemap 的 `<xhtml:link rel="alternate">` 必须和页面自身的 hrefLang 一致：
@@ -10,7 +11,7 @@ import { fileURLToPath } from "node:url";
  * `@astrojs/sitemap` 只按 URL 前缀推断语言，于是会给 `/about/` 登记一个
  * `hreflang="ja"` → `/ja/about/`，而该页正文其实是英文原文、canonical 也指回
  * `/about/`。这里按 `packages/content` 的真实文件算出「bare path → 真实语言」，
- * 规则与 `packages/content/src/loader.ts` 的
+ * 规则与 `apps/web/src/lib/content/loader.ts` 的
  * `translated: locale === defaultLocale || sections.has(locale)` 完全一致：
  * 只有正文出现 `<!-- locale:xx -->` 分段才算有该语言译文。
  */
@@ -40,33 +41,55 @@ function listMarkdown(dir) {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) out = out.concat(listMarkdown(full));
-		else if (/\.mdx?$/.test(entry.name)) out.push(full);
+		else if (/\.mdx$/i.test(entry.name)) {
+			throw new Error(
+				`${full}: multilingual content supports only Markdown (.md), not MDX (.mdx)`,
+			);
+		} else if (entry.name.endsWith(".md")) out.push(full);
 	}
 	return out;
+}
+
+/** @param {string} segment */
+const encodeSegment = (segment) => encodeURIComponent(segment.normalize());
+
+/** @param {string} segment */
+function normalizeUrlSegment(segment) {
+	try {
+		// Decode only after splitting: an encoded slash is not a path separator.
+		return encodeSegment(decodeURIComponent(segment));
+	} catch {
+		// URL accepts malformed percent sequences; keep them literal in the key.
+		return encodeSegment(segment);
+	}
 }
 
 /**
  * 扫内容源，得到每个 bare path 真正有译文语言集合。
  * 路由生成但不在 content 里的页面（首页、列表页）不在此表，调用方按「全部语言」处理。
  * @param {string} baseLocale
+ * @param {string} [contentRoot]
  * @returns {Map<string, Set<string>>}
  */
-export function scanContentLocales(baseLocale) {
+export function scanContentLocales(baseLocale, contentRoot = CONTENT_ROOT) {
 	/** @type {Map<string, Set<string>>} */
 	const byPath = new Map();
 
 	for (const [directory, prefix] of Object.entries(CONTENT_PREFIX)) {
-		for (const file of listMarkdown(join(CONTENT_ROOT, directory))) {
-			const contents = readFileSync(file, "utf-8");
-			const slug = file
-				.slice(CONTENT_ROOT.length)
-				.replace(/\\/g, "/")
-				.replace(new RegExp(`^${directory}/`), "")
-				.replace(/\.mdx?$/, "");
+		const dir = join(contentRoot, directory);
+		for (const file of listMarkdown(dir)) {
+			const { content } = parseFrontmatter(readFileSync(file, "utf-8"), {
+				frontmatter: "empty-with-spaces",
+			});
+			const slug = relative(dir, file)
+				.slice(0, -".md".length)
+				.split(sep)
+				.map(encodeSegment)
+				.join("/");
 
 			/** base 永远算一种；再加正文里所有 `<!-- locale:xx -->` 标记 */
 			const realLocales = new Set([baseLocale]);
-			for (const match of contents.matchAll(/<!--\s*locale:([\w-]+)\s*-->/g)) {
+			for (const match of content.matchAll(/<!--\s*locale:([\w-]+)\s*-->/g)) {
 				realLocales.add(match[1]);
 			}
 
@@ -78,18 +101,32 @@ export function scanContentLocales(baseLocale) {
 }
 
 /**
- * 绝对 URL → bare path（去掉语言前缀），用于查该路径的真实语言。
+ * 绝对 URL → 语言与 bare path（去掉语言前缀），用于查该路径的真实语言。
+ * @param {string} href
+ * @param {readonly string[]} locales
+ * @param {string} baseLocale
+ */
+function splitLocalizedPath(href, locales, baseLocale) {
+	const { pathname } = new URL(href);
+	const segments = pathname.split("/").filter(Boolean).map(normalizeUrlSegment);
+	const [first] = segments;
+	const prefixedLocale = locales.find(
+		(locale) => locale !== baseLocale && encodeSegment(locale) === first,
+	);
+	if (prefixedLocale) segments.shift();
+	return {
+		locale: prefixedLocale ?? baseLocale,
+		barePath: `/${segments.join("/")}${segments.length ? "/" : ""}`,
+	};
+}
+
+/**
  * @param {string} href
  * @param {readonly string[]} locales
  * @param {string} baseLocale
  */
 export function toBarePath(href, locales, baseLocale) {
-	const { pathname } = new URL(href);
-	const segments = pathname.split("/").filter(Boolean);
-	const [first] = segments;
-	if (first && first !== baseLocale && locales.includes(first))
-		segments.shift();
-	return `/${segments.join("/")}${segments.length ? "/" : ""}`;
+	return splitLocalizedPath(href, locales, baseLocale).barePath;
 }
 
 /**
@@ -98,29 +135,25 @@ export function toBarePath(href, locales, baseLocale) {
  *    列进 sitemap 等于让搜索引擎去抓一个声明自己不是规范页的 URL）；
  * 2. 交替链接只保留该路径真实的语言，与页面 hreflang 集合逐项对齐。
  *
- * @param {{ baseLocale: string, locales: readonly string[] }} options
+ * @param {{ baseLocale: string, locales: readonly string[], contentRoot?: string }} options
  */
-export function sitemapI18n({ baseLocale, locales }) {
-	const realByPath = scanContentLocales(baseLocale);
+export function sitemapI18n({ baseLocale, locales, contentRoot }) {
+	const realByPath = scanContentLocales(baseLocale, contentRoot);
 
 	/** 路径不在 content 表里 → 视为所有语言都有（首页、列表页由路由生成） */
-	/** @param {string} href */
-	const realLocalesFor = (href) =>
-		realByPath.get(toBarePath(href, locales, baseLocale)) ??
-		new Set(/** @type {readonly string[]} */ (locales));
+	const allLocales = new Set(locales);
+	/** @param {string} barePath */
+	const realLocalesFor = (barePath) => realByPath.get(barePath) ?? allLocales;
 
 	/** @param {string} page */
 	const filter = (page) => {
-		const urlLocale =
-			new URL(page).pathname.split("/").filter(Boolean)[0] ?? baseLocale;
-		const isPrefixed = urlLocale !== baseLocale && locales.includes(urlLocale);
-		const effectiveLocale = isPrefixed ? urlLocale : baseLocale;
-		return realLocalesFor(page).has(effectiveLocale);
+		const { barePath, locale } = splitLocalizedPath(page, locales, baseLocale);
+		return realLocalesFor(barePath).has(locale);
 	};
 
 	/** @param {{ url: string, links?: { url: string, lang: string }[] }} item */
 	const serialize = (item) => {
-		const real = realLocalesFor(item.url);
+		const real = realLocalesFor(toBarePath(item.url, locales, baseLocale));
 		const links = (item.links ?? []).filter((link) => real.has(link.lang));
 		return links.length > 1
 			? { ...item, links }

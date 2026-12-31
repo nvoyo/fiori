@@ -2,7 +2,7 @@
 title: "First post"
 description: "Lorem ipsum dolor sit amet"
 pubDate: "2026-12-12"
-heroImage: "../../assets/blog-placeholder-3.jpg"
+heroImage: "../../../../apps/web/src/assets/blog/blog-placeholder-3.jpg"
 translations:
   zh:
     title: "第一篇"

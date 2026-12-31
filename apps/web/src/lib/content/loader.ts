@@ -1,10 +1,10 @@
 import { promises as fs } from "node:fs";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ContentEntryType, DataEntryType } from "astro";
 import type { LoaderContext } from "astro/loaders";
 
-/** loader 运行时会拿到 entryTypes，但 astro 的公开 `LoaderContext` 类型还没声明它。 */
+/** Astro 在运行时提供 entryTypes，但公开的 LoaderContext 未声明该字段。 */
 type ContextWithEntryTypes = LoaderContext & {
 	entryTypes: Map<string, ContentEntryType | DataEntryType>;
 };
@@ -24,13 +24,6 @@ function getEntryTypes(context: LoaderContext): Map<string, EntryType> {
 		);
 	}
 	return entryTypes;
-}
-
-/** 只有 content 类型（.md/.mdx）才有渲染能力；data 类型（.json/.yaml）没有。 */
-function isContentEntryType(
-	entryType: EntryType,
-): entryType is ContentEntryType {
-	return "getRenderFunction" in entryType || "contentModuleTypes" in entryType;
 }
 
 /** frontmatter 里的 `translations:` 是否形如 `{ zh: { title: ... } }`。 */
@@ -60,14 +53,13 @@ function readLocales(config: LoaderContext["config"]): {
 export interface SingleFileI18nOptions {
 	/** 内容目录，相对 `config.root` 的 URL 字符串，或绝对 URL。 */
 	base: string;
-	/** 参与加载的扩展名，默认 `.md` / `.mdx`。 */
-	extensions?: readonly string[];
 }
 
 /**
  * 单文件多语言 loader。
  *
- * 一个 .md 文件产出「语言数」个 collection entry，id 形如 `zh/hello-world`。
+ * 只支持 Markdown (.md)，每个文件产出「语言数」个 entry，id 形如 `zh/hello-world`。
+ * MDX 按源文件延迟渲染，无法使用这里分好的语言正文。
  * 语言列表来自 astro 配置的 `i18n.locales`，而 `astro.config.mjs` 又是从
  * `packages/i18n/project.inlang/settings.json` 读的 —— 全链路只有一个真源，
  * 加语言不需要改这里的任何代码。
@@ -79,10 +71,7 @@ export interface SingleFileI18nOptions {
  *       description: ...
  * 正文用 `<!-- locale:zh -->` 分段，第一段（无标记）属于 baseLocale。
  */
-export function singleFileI18n({
-	base,
-	extensions = [".md", ".mdx"],
-}: SingleFileI18nOptions) {
+export function singleFileI18n({ base }: SingleFileI18nOptions) {
 	return {
 		name: "i18n-loader",
 		load: async (context: LoaderContext): Promise<void> => {
@@ -97,32 +86,33 @@ export function singleFileI18n({
 			const baseDir = fileURLToPath(baseUrl);
 			const rootDir = fileURLToPath(config.root);
 			const matches = (file: string): boolean =>
-				extensions.some((ext) => file.endsWith(ext));
+				file.endsWith(".md") || /\.mdx$/i.test(file);
 
-			/** entryType → 已创建的渲染函数，避免每个文件重复初始化 parser */
-			const renderFnByType = new Map<
-				ContentEntryType,
-				Awaited<ReturnType<NonNullable<ContentEntryType["getRenderFunction"]>>>
-			>();
+			const entryType = entryTypes.get(".md");
+			let renderPromise:
+				| ReturnType<NonNullable<ContentEntryType["getRenderFunction"]>>
+				| undefined;
 			const idsByFile = new Map<string, string[]>();
 
 			async function syncFile(filePath: string): Promise<void> {
-				const entry = relative(baseDir, filePath).replace(/\\/g, "/");
-				const ext = `.${filePath.split(".").at(-1) ?? ""}`;
-				const entryType = entryTypes.get(ext);
-
-				if (!entryType) {
-					logger.warn(`[i18n] no entry type for ${ext}`);
-					return;
+				const entry = relative(baseDir, filePath).split(sep).join("/");
+				if (/\.mdx$/i.test(entry)) {
+					throw new Error(
+						`${entry}: multilingual content supports only Markdown (.md), not MDX (.mdx)`,
+					);
 				}
-				if (!isContentEntryType(entryType)) {
-					logger.warn(`[i18n] ${ext} is not a content entry type`);
+				if (
+					!entryType ||
+					!("getRenderFunction" in entryType) ||
+					!entryType.getRenderFunction
+				) {
+					logger.warn("[i18n] no Markdown (.md) content entry type");
 					return;
 				}
 
 				const contents = await fs.readFile(filePath, "utf-8");
-				const fileUrl = new URL(entry, baseUrl);
-				const relativePath = relative(rootDir, filePath).replace(/\\/g, "/");
+				const fileUrl = pathToFileURL(filePath);
+				const relativePath = relative(rootDir, filePath).split(sep).join("/");
 
 				const { body, data } = await entryType.getEntryInfo({
 					contents,
@@ -135,13 +125,13 @@ export function singleFileI18n({
 					? rawTranslations
 					: {};
 
-				const slug = entry.replace(/\.(md|mdx)$/, "");
+				const slug = entry.slice(0, -".md".length).normalize();
 				const sections = splitBodyByLocale(body);
 				const defaultBody =
 					sections.get(defaultLocale) ?? sections.get("__default__") ?? body;
 				const digest = generateDigest(contents);
-				// MDX 需要 deferredRender，和 glob.js 的判定一致
-				const isDeferred = "contentModuleTypes" in entryType;
+				renderPromise ??= entryType.getRenderFunction(config);
+				const render = await renderPromise;
 
 				const ids: string[] = [];
 				for (const locale of locales) {
@@ -166,35 +156,22 @@ export function singleFileI18n({
 						filePath,
 					});
 
-					const entryBase = {
+					const rendered = await render({
+						id,
+						data: parsedData,
+						body: localeBody,
+						filePath,
+						digest,
+					});
+					store.set({
 						id,
 						data: parsedData,
 						body: localeBody,
 						filePath: relativePath,
 						digest,
-					};
-
-					if (isDeferred) {
-						store.set({ ...entryBase, deferredRender: true });
-					} else {
-						let render = renderFnByType.get(entryType);
-						if (!render && entryType.getRenderFunction) {
-							render = await entryType.getRenderFunction(config);
-							renderFnByType.set(entryType, render);
-						}
-						const rendered = await render?.({
-							id,
-							data: parsedData,
-							body: localeBody,
-							filePath,
-							digest,
-						});
-						store.set({
-							...entryBase,
-							rendered,
-							assetImports: rendered?.metadata?.imagePaths,
-						});
-					}
+						rendered,
+						assetImports: rendered.metadata?.imagePaths,
+					});
 				}
 				idsByFile.set(filePath, ids);
 			}
@@ -213,11 +190,29 @@ export function singleFileI18n({
 			if (!watcher) return;
 			watcher.add(baseDir);
 
+			// Astro shares one watcher between all collections. Check the path, not
+			// just the extension, and use the same absolute key for sync and unlink.
+			const watchedFile = (path: string): string | undefined => {
+				const file = resolve(rootDir, path);
+				const entry = relative(baseDir, file);
+				if (
+					!entry ||
+					isAbsolute(entry) ||
+					entry === ".." ||
+					entry.startsWith(`..${sep}`) ||
+					!matches(file)
+				) {
+					return;
+				}
+				return file;
+			};
+
 			const onChange = async (changed: string): Promise<void> => {
-				if (!matches(changed)) return;
+				const file = watchedFile(changed);
+				if (!file) return;
 				try {
-					await syncFile(changed);
-					logger.info(`[i18n] reloaded ${relative(baseDir, changed)}`);
+					await syncFile(file);
+					logger.info(`[i18n] reloaded ${relative(baseDir, file)}`);
 				} catch (error) {
 					const message =
 						error instanceof Error ? error.message : String(error);
@@ -227,9 +222,10 @@ export function singleFileI18n({
 			watcher.on("change", onChange);
 			watcher.on("add", onChange);
 			watcher.on("unlink", (deleted: string): void => {
-				if (!matches(deleted)) return;
-				for (const id of idsByFile.get(deleted) ?? []) store.delete(id);
-				idsByFile.delete(deleted);
+				const file = watchedFile(deleted);
+				if (!file) return;
+				for (const id of idsByFile.get(file) ?? []) store.delete(id);
+				idsByFile.delete(file);
 			});
 		},
 	};

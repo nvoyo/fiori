@@ -9,6 +9,8 @@
 		"dev": "astro dev --host",
 		"build": "astro build",
 		"preview": "astro preview",
+		"test": "node --test tests/*.test.mjs",
+		"test:build": "node tests/site-build.mjs",
 		"typecheck": "astro sync && astro check && tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.json",
 		"astro": "astro"
 	},
@@ -17,7 +19,6 @@
 		"@astrojs/rss": "^4.0.20",
 		"@astrojs/sitemap": "^3.7.7",
 		"@astrojs/vue": "^7.1.6",
-		"@fiori/content": "workspace:*",
 		"@fiori/i18n": "workspace:*",
 		"@fiori/ui": "workspace:*",
 		"@inlang/paraglide-js": "^3.5.0",

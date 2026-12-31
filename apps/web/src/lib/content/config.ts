@@ -1,6 +1,6 @@
 import { defineCollection, type SchemaContext } from "astro:content";
 import { z } from "astro/zod";
-
+import { calendarDate } from "./date.ts";
 import { singleFileI18n } from "./loader.ts";
 
 /** loader 注入到每个 entry 的两个语义位，博客和静态页共用 */
@@ -11,23 +11,12 @@ const i18nFlags = {
 	partial: z.boolean().optional(),
 };
 
-/**
- * 博客文章：ISO 日期（YYYY-MM-DD）在 UTC 零点解析，
- * 避免 `new Date("2026-12-12")` 在不同时区得到前一天。
- */
 const postSchema = ({ image }: SchemaContext) =>
 	z.object({
 		title: z.string(),
 		description: z.string(),
-		pubDate: z
-			.string()
-			.regex(/^\d{4}-\d{2}-\d{2}$/, "pubDate 必须是 YYYY-MM-DD")
-			.transform((value) => new Date(`${value}T00:00:00Z`)),
-		updatedDate: z
-			.string()
-			.regex(/^\d{4}-\d{2}-\d{2}$/)
-			.transform((value) => new Date(`${value}T00:00:00Z`))
-			.optional(),
+		pubDate: calendarDate,
+		updatedDate: calendarDate.optional(),
 		heroImage: z.optional(image()),
 		...i18nFlags,
 	});
@@ -61,16 +50,21 @@ const pageSchema = z.object({
 	...i18nFlags,
 });
 
-export const blog = defineCollection({
+const contentRoot = new URL(
+	"../../../../../packages/content/src/",
+	import.meta.url,
+);
+
+const blog = defineCollection({
 	loader: singleFileI18n({
-		base: new URL("./posts/", import.meta.url).href,
+		base: new URL("posts/", contentRoot).href,
 	}),
 	schema: postSchema,
 });
 
-export const pages = defineCollection({
+const pages = defineCollection({
 	loader: singleFileI18n({
-		base: new URL("./pages/", import.meta.url).href,
+		base: new URL("pages/", contentRoot).href,
 	}),
 	schema: pageSchema,
 });
