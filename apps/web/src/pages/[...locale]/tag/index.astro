@@ -1,0 +1,53 @@
+---
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import EditorialPageHead from "@fiori/ui/components/editorial/EditorialPageHead.vue";
+import Layout from "@fiori/web/layouts/Layout.astro";
+import { groupBySlug, listPosts } from "@fiori/web/lib/blog";
+import { groupByTag } from "@fiori/web/lib/content/tags";
+
+export function getStaticPaths() {
+	return locales.map((locale) => ({
+		params: { locale: locale === baseLocale ? undefined : locale },
+	}));
+}
+
+const locale = Astro.currentLocale ?? baseLocale;
+const posts = listPosts(
+	groupBySlug(await getCollection("blog")),
+	locale,
+	baseLocale,
+);
+const tags = [...groupByTag(posts)].sort(([, a], [, b]) =>
+	a.name.localeCompare(b.name, "en"),
+);
+---
+
+<Layout
+	title={`${m.nav_tags()} · ${m.site_title()}`}
+	description={m.site_description()}
+	translatedLocales={[...locales]}
+>
+	<div class="page-in">
+		<EditorialPageHead no="01" title={m.nav_tags()} />
+		<ul class="border-t border-rule" lang="en">
+			{tags.map(([slug, { name }]) => (
+				<li class="border-b border-rule">
+					<a
+						href={getRelativeLocaleUrl(locale, `tag/${slug}/`)}
+						class="group flex items-baseline justify-between gap-4 py-5"
+					>
+						<span class="wrap-anywhere font-display text-3xl tracking-tight">
+							{name}
+						</span>
+						<span aria-hidden="true" class="text-muted group-hover:text-ink">
+							→
+						</span>
+					</a>
+				</li>
+			))}
+		</ul>
+	</div>
+</Layout>

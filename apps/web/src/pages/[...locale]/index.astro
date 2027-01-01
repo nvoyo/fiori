@@ -4,8 +4,9 @@ import { m } from "@fiori/i18n/messages";
 import { baseLocale, locales } from "@fiori/i18n/runtime";
 import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
 import HeroParticleScene from "@fiori/ui/components/hero/HeroParticleScene.vue";
+import PostTags from "@fiori/web/components/PostTags.astro";
 import Layout from "@fiori/web/layouts/Layout.astro";
-import { groupBySlug, pickVersion } from "@fiori/web/lib/blog";
+import { groupBySlug, listPosts } from "@fiori/web/lib/blog";
 
 export function getStaticPaths() {
 	return locales.map((locale) => ({
@@ -15,12 +16,11 @@ export function getStaticPaths() {
 
 const locale = Astro.currentLocale ?? baseLocale;
 const prefix = locale === baseLocale ? "" : `/${locale}`;
-const posts = [...groupBySlug(await getCollection("blog"))]
-	.flatMap(([slug, versions]) => {
-		const picked = pickVersion(versions, locale, baseLocale);
-		return picked ? [{ slug, ...picked }] : [];
-	})
-	.sort((a, b) => +b.entry.data.pubDate - +a.entry.data.pubDate);
+const posts = listPosts(
+	groupBySlug(await getCollection("blog")),
+	locale,
+	baseLocale,
+);
 const headline = m.home_hero_title();
 const split = headline.match(/^(.+?[,，、])\s*(.+)$/u);
 const marquee: string[] = [];
@@ -142,12 +142,13 @@ const marqueeInitialCopies = 6;
 					<li class={`border-b border-rule transition-opacity duration-500`}>
 						<div
 							data-editorial-reveal
+							class="py-7 md:py-11"
 							style={`--editorial-delay:${index * 90}ms`}
 						>
 							<a
 								href={`${prefix}/blog/${slug}/`}
 								data-cursor={m.home_view()}
-								class="group grid grid-cols-[2.5rem_1fr] items-baseline gap-y-2 py-7 md:grid-cols-[4rem_1fr_auto_2rem] md:gap-x-6 md:py-11"
+								class="group grid grid-cols-[2.5rem_1fr] items-baseline gap-y-2 md:grid-cols-[4rem_1fr_auto_2rem] md:gap-x-6"
 							>
 								<span class="text-sm text-muted">
 									{String(index + 1).padStart(2, "0")}
@@ -169,6 +170,9 @@ const marqueeInitialCopies = 6;
 									→
 								</span>
 							</a>
+							<div class="mt-2 pl-10 md:pl-22">
+								<PostTags tags={entry.data.tags} />
+							</div>
 						</div>
 					</li>
 				) : null,

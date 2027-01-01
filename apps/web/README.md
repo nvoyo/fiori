@@ -27,6 +27,12 @@ Pulls are for verification only; when pushed to `dev`, `main`, or triggered manu
 - In the frontmatter of the same Markdown file, use the top-level `translations` section to translate the title and summary. Mark up sections of the main text with tags such as `<!-- locale:zh -->`; the original English text can be marked with `<!-- locale:en -->` or placed before the first such tag.
 - Pages without translations remain accessible, displaying the English content with a notice indicating that a translation is missing. The `canonical` tag points to the original English page, and these pages are not included in the sitemap as translations. RSS feeds provide only the default language version.
 
+### Post tags
+
+Add a top-level `tags: [Astro, Web Development]` array to a post. Tags are free-form English names shared by every language, not translation keys. Omit `tags` or use `tags: []` for the automatic `Uncategorized` archive. Do not put `tags` under `translations`.
+
+Each tag creates a newest-first archive, e.g. `/tag/web-development/`, `/zh/tag/web-development/` and `/ja/tag/web-development/`. Names keep their spelling on the post. URLs use lowercase letters and digits with hyphen separators (`C++` → `c-plus-plus`, `C#` → `c-sharp`). Case variants share an archive. Duplicate URLs within a post, different names that collide across posts, and the reserved `Uncategorized` name are rejected.
+
 ### Links and Comments
 
 Add links to the frontmatter in `packages/content/src/pages/friends.md`. For each entry, specify the URL and avatar only once; the default language is English. The site name and description fall back to their respective fields:

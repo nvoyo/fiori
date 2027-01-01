@@ -4,6 +4,8 @@
 	"site_description": "NEI FIORI TRA L'ASFALTO",
 	"nav_home": "Home",
 	"nav_blog": "Blog",
+	"nav_tags": "Tags",
+	"tag_archive_title": "Articles under tag {tag}:",
 	"nav_about": "About",
 	"nav_friends": "Friends",
 	"links_title": "Links",

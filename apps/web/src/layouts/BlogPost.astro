@@ -7,6 +7,7 @@ import CommentGiscus from "@fiori/ui/components/comments/CommentGiscus.vue";
 import FormattedDate from "@fiori/ui/components/editorial/FormattedDate.vue";
 import EditorialReadingProgress from "@fiori/ui/components/effects/EditorialReadingProgress.vue";
 import { formatCalendarDate } from "@fiori/ui/lib/date";
+import PostTags from "@fiori/web/components/PostTags.astro";
 import type { PostLink } from "@fiori/web/lib/blog";
 import Layout from "./Layout.astro";
 
@@ -23,6 +24,7 @@ type Props = CollectionEntry<"blog">["data"] & {
 const {
 	title,
 	description,
+	tags,
 	pubDate,
 	updatedDate,
 	heroImage,
@@ -83,6 +85,9 @@ const blogHref = `${locale === baseLocale ? "" : `/${locale}`}/blog/`;
 							})}
 						</p>
 					)}
+				</div>
+				<div class="mt-3">
+					<PostTags {tags} />
 				</div>
 				{(translated === false || partial) && (
 					<p class="mt-3 text-sm text-muted" lang={locale}>

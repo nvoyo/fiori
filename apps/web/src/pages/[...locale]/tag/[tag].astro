@@ -1,0 +1,40 @@
+---
+import { getCollection } from "astro:content";
+import { m } from "@fiori/i18n/messages";
+import { baseLocale, locales } from "@fiori/i18n/runtime";
+import EditorialPageHead from "@fiori/ui/components/editorial/EditorialPageHead.vue";
+import PostList from "@fiori/web/components/PostList.astro";
+import Layout from "@fiori/web/layouts/Layout.astro";
+import { groupBySlug, listPosts, type PostSummary } from "@fiori/web/lib/blog";
+import { groupByTag } from "@fiori/web/lib/content/tags";
+
+export async function getStaticPaths() {
+	const bySlug = groupBySlug(await getCollection("blog"));
+	return locales.flatMap((locale) => {
+		const groups = groupByTag(listPosts(bySlug, locale, baseLocale));
+		return Array.from(groups, ([tag, props]) => ({
+			params: { locale: locale === baseLocale ? undefined : locale, tag },
+			props,
+		}));
+	});
+}
+
+interface Props {
+	name: string;
+	posts: PostSummary[];
+}
+
+const { name, posts } = Astro.props;
+const title = m.tag_archive_title({ tag: name });
+---
+
+<Layout
+	title={`${title} ${m.site_title()}`}
+	description={title}
+	translatedLocales={[...locales]}
+>
+	<div class="page-in wrap-anywhere [&_h1]:text-4xl md:[&_h1]:text-6xl">
+		<EditorialPageHead no="01" {title} />
+		<PostList {posts} />
+	</div>
+</Layout>

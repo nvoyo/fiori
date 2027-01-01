@@ -1,0 +1,27 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { baseLocale } from "@fiori/i18n/runtime";
+import { displayTags, tagSlug } from "@fiori/web/lib/content/tags";
+
+interface Props {
+	tags: string[];
+}
+
+const locale = Astro.currentLocale ?? baseLocale;
+const tags = displayTags(Astro.props.tags);
+---
+
+<ul lang="en" class="flex flex-wrap gap-x-2 gap-y-1 text-sm text-muted">
+	{tags.map((tag, index) => (
+		<li class="flex min-w-0 items-baseline gap-2">
+			<a
+				rel="tag"
+				href={getRelativeLocaleUrl(locale, `tag/${tagSlug(tag)}/`)}
+				class="wrap-anywhere leading-6 underline-offset-4 hover:text-ink hover:underline focus-visible:text-ink"
+			>
+				{tag}
+			</a>
+			{index < tags.length - 1 && <span aria-hidden="true">·</span>}
+		</li>
+	))}
+</ul>

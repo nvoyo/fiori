@@ -2,6 +2,7 @@
 title: "A few things that tripped me up while building with Astro"
 description: "Why Astro kept showing old content after a rebuild"
 pubDate: "2026-12-31"
+tags: [Astro, Web Development]
 heroImage: "../../../../apps/web/src/assets/blog/astro-content-layer.webp"
 translations:
   zh:

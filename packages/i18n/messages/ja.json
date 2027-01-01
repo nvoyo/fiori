@@ -4,6 +4,8 @@
 	"site_description": "NEI FIORI TRA L'ASFALTO",
 	"nav_home": "ホーム",
 	"nav_blog": "ブログ",
+	"nav_tags": "タグ",
+	"tag_archive_title": "{tag} タグの記事一覧：",
 	"nav_about": "プロフィール",
 	"nav_friends": "友人帳",
 	"links_title": "リンク集",

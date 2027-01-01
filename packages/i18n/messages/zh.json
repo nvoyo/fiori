@@ -4,6 +4,8 @@
 	"site_description": "NEI FIORI TRA L'ASFALTO",
 	"nav_home": "首页",
 	"nav_blog": "博客",
+	"nav_tags": "标签",
+	"tag_archive_title": "标签 {tag} 下的文章：",
 	"nav_about": "关于",
 	"nav_friends": "友人帐",
 	"links_title": "链接",

@@ -124,6 +124,15 @@ export function singleFileI18n({ base }: SingleFileI18nOptions) {
 				const translations = isTranslationMap(rawTranslations)
 					? rawTranslations
 					: {};
+				if (context.collection === "blog") {
+					for (const [locale, fields] of Object.entries(translations)) {
+						if (Object.hasOwn(fields, "tags")) {
+							throw new Error(
+								`${entry}: translations.${locale}.tags is not allowed; define tags at the top level`,
+							);
+						}
+					}
+				}
 
 				const slug = entry.slice(0, -".md".length).normalize();
 				const sections = splitBodyByLocale(body);
@@ -168,7 +177,8 @@ export function singleFileI18n({ base }: SingleFileI18nOptions) {
 						data: parsedData,
 						body: localeBody,
 						filePath: relativePath,
-						digest,
+						// Markdown 未变时，Schema 新增的默认值也必须替换旧条目。
+						digest: generateDigest({ digest, data: parsedData }),
 						rendered,
 						assetImports: rendered.metadata?.imagePaths,
 					});

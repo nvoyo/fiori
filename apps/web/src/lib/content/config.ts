@@ -2,6 +2,7 @@ import { defineCollection, type SchemaContext } from "astro:content";
 import { z } from "astro/zod";
 import { calendarDate } from "./date.ts";
 import { singleFileI18n } from "./loader.ts";
+import { postTags } from "./tags.ts";
 
 /** loader 注入到每个 entry 的两个语义位，博客和静态页共用 */
 const i18nFlags = {
@@ -16,6 +17,7 @@ const postSchema = ({ image }: SchemaContext) =>
 		title: z.string(),
 		description: z.string(),
 		pubDate: calendarDate,
+		tags: postTags,
 		updatedDate: calendarDate.optional(),
 		heroImage: z.optional(image()),
 		...i18nFlags,

@@ -16,6 +16,7 @@ const here = normalize(props.pathname);
 const links = [
 	{ path: "/", label: m.nav_home({}, messages), section: false },
 	{ path: "/blog/", label: m.nav_blog({}, messages), section: true },
+	{ path: "/tag/", label: m.nav_tags({}, messages), section: true },
 	{ path: "/about/", label: m.nav_about({}, messages), section: true },
 	{ path: "/friends/", label: m.nav_friends({}, messages), section: false },
 ].map(({ path: route, label, section }) => {
@@ -51,7 +52,7 @@ const links = [
 				class="order-3 w-full md:order-none md:w-auto"
 			>
 				<ul
-					class="m-0 flex flex-wrap items-center gap-x-5 gap-y-0 p-0 text-sm md:gap-x-4"
+					class="m-0 flex flex-wrap items-center gap-x-5 gap-y-0 p-0 text-sm max-[23rem]:gap-x-2 md:gap-x-4"
 				>
 					<li v-for="link in links" :key="link.href" class="list-none">
 						<a

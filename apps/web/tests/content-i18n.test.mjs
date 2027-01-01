@@ -11,6 +11,7 @@ import {
 	toBarePath,
 } from "../config/sitemap-i18n.mjs";
 import { singleFileI18n } from "../src/lib/content/loader.ts";
+import { postTags } from "../src/lib/content/tags.ts";
 
 const baseLocale = "en";
 const locales = [baseLocale, "zh", "ja"];
@@ -55,8 +56,9 @@ function loaderFixture(root, base, watcher) {
 		errors,
 		deleted,
 		filesRead,
-		load: () =>
+		load: (parseData = ({ data }) => data) =>
 			loader.load({
+				collection: base === "posts" ? "blog" : "pages",
 				config: {
 					root: pathToFileURL(`${root}/`),
 					i18n: { defaultLocale: baseLocale, locales },
@@ -81,15 +83,26 @@ function loaderFixture(root, base, watcher) {
 				]),
 				store: {
 					keys: () => entries.keys(),
-					set: (entry) => entries.set(entry.id, entry),
+					set: (entry) => {
+						const old = entries.get(entry.id);
+						if (
+							entry.digest &&
+							old?.digest === entry.digest &&
+							old.filePath === entry.filePath
+						) {
+							return false;
+						}
+						entries.set(entry.id, entry);
+						return true;
+					},
 					delete: (id) => {
 						deleted.push(id);
 						return entries.delete(id);
 					},
 				},
 				logger: { error: (error) => errors.push(error), info() {}, warn() {} },
-				parseData: ({ data }) => data,
-				generateDigest: () => "digest",
+				parseData,
+				generateDigest: (value) => JSON.stringify(value),
 			}),
 	};
 }
@@ -193,6 +206,34 @@ test("loader and sitemap agree on Unicode paths and ignore frontmatter-only loca
 	assert.equal(
 		toBarePath("https://example.test/zh/foo%2fbar/", locales, baseLocale),
 		"/foo%2Fbar/",
+	);
+});
+
+test("unchanged Markdown picks up new tag defaults in a warm content store", async (t) => {
+	const root = await setup(t);
+	await write(root, "posts/untagged.md", "Original body");
+	const posts = loaderFixture(root, "posts");
+	await posts.load();
+	const id = "en/untagged";
+	assert.equal(posts.entries.get(id).data.tags, undefined);
+	const withTags = ({ data }) => ({ ...data, tags: postTags.parse(data.tags) });
+	await posts.load(withTags);
+	const updated = posts.entries.get(id);
+	assert.deepEqual(updated.data.tags, []);
+	await posts.load(withTags);
+	assert.equal(posts.entries.get(id), updated);
+});
+
+test("post tags belong to the source, not individual translations", async (t) => {
+	const root = await setup(t);
+	await write(
+		root,
+		"posts/example.md",
+		"---\ntags: [Astro]\ntranslations:\n  ja:\n    tags: [Vue]\n---\nBody",
+	);
+	await assert.rejects(
+		loaderFixture(root, "posts").load(),
+		/example\.md: translations\.ja\.tags/,
 	);
 });
 

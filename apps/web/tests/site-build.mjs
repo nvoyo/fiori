@@ -56,6 +56,7 @@ title: Regression post
 description: Temporary test article
 pubDate: "2026-12-12"
 updatedDate: "2026-12-13"
+tags: [Fiori Test, Another Tag]
 ---
 
 <!-- locale:en -->
@@ -65,6 +66,27 @@ English source for the untranslated article.
 <!-- locale:zh -->
 
 文章中文译文。
+`,
+	);
+	fixture(
+		"posts/fiori-tag-newer.md",
+		`---
+title: Newer tagged post
+description: Another article in the same archive
+pubDate: "2026-12-14"
+tags: [Fiori Test]
+---
+Newer post.
+`,
+	);
+	fixture(
+		"posts/fiori-no-tags.md",
+		`---
+title: Post without tags
+description: No tags supplied
+pubDate: "2026-12-11"
+---
+No tags.
 `,
 	);
 	fixture(
@@ -113,6 +135,70 @@ Unmarked English source for the untranslated page.
 	assert.match(english, /<time\b[^>]*>Dec 12, 2026<\/time>/);
 	assert.match(english, /Dec 13, 2026/);
 
+	for (const [prefix, label, title] of [
+		["", "Tags", "Articles under tag Fiori Test:"],
+		["zh/", "标签", "标签 Fiori Test 下的文章："],
+		["ja/", "タグ", "Fiori Test タグの記事一覧："],
+	]) {
+		const indexPath = `${prefix}tag/`;
+		const index = read(`${indexPath}index.html`);
+		const indexUrl = new URL(`/${indexPath}`, canonical).href;
+		assert.ok(index.includes(`rel="canonical" href="${indexUrl}"`));
+		assert.ok(sitemap.includes(`<loc>${indexUrl}</loc>`));
+		const main = index.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+		assert.ok(main);
+		assert.match(main, /Another Tag[\s\S]*Fiori Test[\s\S]*Uncategorized/);
+		const links = Array.from(
+			main.matchAll(/<a\b[^>]*href="([^"]+)"/g),
+			(match) => match[1],
+		);
+		const archives = readdirSync(join(outDir, indexPath), {
+			withFileTypes: true,
+		})
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => `/${indexPath}${entry.name}/`);
+		assert.deepEqual(links.sort(), archives.sort());
+
+		const archivePath = `${indexPath}fiori-test/`;
+		const archive = read(`${archivePath}index.html`);
+		for (const [html, current] of [
+			[index, "page"],
+			[archive, "location"],
+		]) {
+			const nav = html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+			assert.ok(
+				nav?.includes(`href="/${indexPath}" aria-current="${current}"`),
+			);
+			assert.ok(nav.includes(`>${label}</a>`));
+		}
+		const url = new URL(`/${archivePath}`, canonical).href;
+		assert.ok(archive.includes(title));
+		assert.ok(archive.includes(`rel="canonical" href="${url}"`));
+		assert.ok(sitemap.includes(`<loc>${url}</loc>`));
+		assert.match(archive, /Newer tagged post[\s\S]*Regression post/);
+		assert.equal(archive.match(/Regression post/g)?.length, 1);
+		assert.doesNotMatch(archive, /Post without tags/);
+		assert.ok(archive.includes(`href="/${prefix}blog/${postSlug}/"`));
+		const other = read(`${prefix}tag/another-tag/index.html`);
+		assert.match(other, /Regression post/);
+		assert.doesNotMatch(other, /Newer tagged post/);
+		const untagged = read(`${prefix}tag/uncategorized/index.html`);
+		assert.match(untagged, /Post without tags/);
+		assert.doesNotMatch(untagged, /Regression post|Newer tagged post/);
+		for (const page of [
+			archive,
+			read(`${prefix}blog/index.html`),
+			read(`${prefix}${path}index.html`),
+		]) {
+			assert.ok(page.includes(`href="/${archivePath}"`));
+			assert.ok(page.includes(`href="/${prefix}tag/another-tag/"`));
+		}
+		if (prefix === "ja/") {
+			assert.match(archive, /未翻訳/);
+			assert.match(archive, /<h2\b[^>]*lang="en"[^>]*>\s*Regression post/);
+		}
+	}
+
 	for (const [lang, nameLang, name, descriptionLang, description] of [
 		["en", "en", "English card name", "en", "English card description"],
 		["zh", "zh", "中文卡片名", "en", "English card description"],
@@ -147,5 +233,5 @@ Unmarked English source for the untranslated page.
 }
 
 console.log(
-	"Multilingual build: fallback body, canonical, sitemap and link cards passed.",
+	"Multilingual build: fallback body, canonical, sitemap, tag archives and link cards passed.",
 );

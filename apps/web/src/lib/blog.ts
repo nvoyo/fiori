@@ -57,6 +57,20 @@ export function pickVersion(
 	return { entry: fallback, isFallback: true };
 }
 
+/** 每篇文章只选一个语言版本，列表和标签归档共享排序与回退规则。 */
+export function listPosts(
+	bySlug: ReturnType<typeof groupBySlug>,
+	locale: string,
+	defaultLocale: string,
+): PostSummary[] {
+	return [...bySlug]
+		.flatMap(([slug, versions]) => {
+			const picked = pickVersion(versions, locale, defaultLocale);
+			return picked ? [{ slug, ...picked }] : [];
+		})
+		.sort((a, b) => +b.entry.data.pubDate - +a.entry.data.pubDate);
+}
+
 /** 生成文章导航链接；链接始终指向实际存在的那个语言版本。 */
 export function getPostLink(
 	post: PostSummary,
