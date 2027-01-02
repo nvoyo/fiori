@@ -11,13 +11,15 @@ pnpm install --frozen-lockfile
 pnpm dev
 pnpm check
 pnpm typecheck
-pnpm --filter @fiori/web test
+pnpm --filter @fiori/web test           # Vitest unit tests
 pnpm build                             # Outputs to apps/web/dist/
-pnpm --filter @fiori/web test:build      # Uses temporary content and a separate build directory
+pnpm --filter @fiori/web test:build     # Vitest integration tests with a real Astro build
 pnpm --filter @fiori/web preview
 ```
 
-**Do not run the development server and `test:build` at the same time**
+Use `pnpm --filter @fiori/web test:watch` to watch unit tests, or `pnpm --filter @fiori/web test:all` to run both suites in sequence.
+**Stop the dev server and any other builds before running `test:build` or `test:all`.** The build suite temporarily adds Markdown files to `packages/content/src/` and writes to a separate output directory.
+
 Pulls are for verification only; when pushed to `dev`, `main`, or triggered manually, content is uploaded and deployed only after passing the same set of checks.
 
 ## Writing and Translation
@@ -25,7 +27,7 @@ Pulls are for verification only; when pushed to `dev`, `main`, or triggered manu
 - Place blog posts in `packages/content/src/posts/` and regular pages in `packages/content/src/pages/`; use `.md` files for multilingual content.
 - Define languages and the default language in `packages/i18n/project.inlang/settings.json`. English URLs do not include a language prefix; Chinese and Japanese use `/zh/` and `/ja/`, respectively.
 - In the frontmatter of the same Markdown file, use the top-level `translations` section to translate the title and summary. Mark up sections of the main text with tags such as `<!-- locale:zh -->`; the original English text can be marked with `<!-- locale:en -->` or placed before the first such tag.
-- Pages without translations remain accessible, displaying the English content with a notice indicating that a translation is missing. The `canonical` tag points to the original English page, and these pages are not included in the sitemap as translations. RSS feeds provide only the default language version.
+- Pages without translations remain accessible, displaying the English content with a notice indicating that a translation is missing. The `canonical` tag points to the original English page, and these pages are not included in the sitemap as translations. RSS feeds provide only the default language version. The sitemap filter (`src/lib/sitemap-i18n.mts`) and content loader share the same Markdown section parser (`src/lib/content/locales.ts`).
 
 ### Post tags
 

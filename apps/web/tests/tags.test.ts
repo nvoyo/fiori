@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { expect, test } from "vitest";
+import type { PostSummary } from "../src/lib/blog.ts";
 import {
 	displayTags,
 	groupByTag,
@@ -10,20 +10,20 @@ import {
 test("missing and empty tags share the virtual Uncategorized archive", () => {
 	for (const input of [undefined, []]) {
 		const tags = postTags.parse(input);
-		assert.deepEqual(tags, []);
-		assert.deepEqual(displayTags(tags), ["Uncategorized"]);
+		expect(tags).toStrictEqual([]);
+		expect(displayTags(tags)).toStrictEqual(["Uncategorized"]);
 	}
 });
 
 test("custom English tags preserve spelling and order and produce safe paths", () => {
 	const tags = postTags.parse([" Web Development ", "C++", "C#", "Node.js"]);
-	assert.deepEqual(displayTags(tags), [
+	expect(displayTags(tags)).toStrictEqual([
 		"Web Development",
 		"C++",
 		"C#",
 		"Node.js",
 	]);
-	assert.deepEqual(tags.map(tagSlug), [
+	expect(tags.map(tagSlug)).toStrictEqual([
 		"web-development",
 		"c-plus-plus",
 		"c-sharp",
@@ -39,23 +39,28 @@ test("custom English tags preserve spelling and order and produce safe paths", (
 		["Vue", "vue"],
 		["Web Dev", "Web-Dev"],
 	]) {
-		assert.equal(
-			postTags.safeParse(input).success,
+		expect(postTags.safeParse(input).success, JSON.stringify(input)).toBe(
 			false,
-			JSON.stringify(input),
 		);
 	}
 });
 
 test("case variants share an archive but distinct names cannot silently collide", () => {
-	const post = (tag) => ({ entry: { id: tag, data: { tags: [tag] } } });
+	const post = (tag: string): PostSummary => ({
+		slug: tag,
+		isFallback: false,
+		entry: {
+			collection: "blog",
+			id: tag,
+			data: { title: tag, description: tag, pubDate: new Date(0), tags: [tag] },
+		},
+	});
 	const posts = [post("Web Dev"), post("web dev")];
-	assert.deepEqual(groupByTag(posts).get("web-dev"), {
+	expect(groupByTag(posts).get("web-dev")).toStrictEqual({
 		name: "Web Dev",
 		posts,
 	});
-	assert.throws(
-		() => groupByTag([...posts, post("Web-Dev")]),
+	expect(() => groupByTag([...posts, post("Web-Dev")])).toThrow(
 		/\/tag\/web-dev\//,
 	);
 });

@@ -3,6 +3,7 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ContentEntryType, DataEntryType } from "astro";
 import type { LoaderContext } from "astro/loaders";
+import { splitBodyByLocale } from "./locales.ts";
 
 /** Astro 在运行时提供 entryTypes，但公开的 LoaderContext 未声明该字段。 */
 type ContextWithEntryTypes = LoaderContext & {
@@ -60,7 +61,7 @@ export interface SingleFileI18nOptions {
  *
  * 只支持 Markdown (.md)，每个文件产出「语言数」个 entry，id 形如 `zh/hello-world`。
  * MDX 按源文件延迟渲染，无法使用这里分好的语言正文。
- * 语言列表来自 astro 配置的 `i18n.locales`，而 `astro.config.mjs` 又是从
+ * 语言列表来自 astro 配置的 `i18n.locales`，而 `astro.config.mts` 又是从
  * `packages/i18n/project.inlang/settings.json` 读的 —— 全链路只有一个真源，
  * 加语言不需要改这里的任何代码。
  *
@@ -135,9 +136,8 @@ export function singleFileI18n({ base }: SingleFileI18nOptions) {
 				}
 
 				const slug = entry.slice(0, -".md".length).normalize();
-				const sections = splitBodyByLocale(body);
-				const defaultBody =
-					sections.get(defaultLocale) ?? sections.get("__default__") ?? body;
+				const sections = splitBodyByLocale(body, defaultLocale);
+				const defaultBody = sections.get(defaultLocale) ?? body;
 				const digest = generateDigest(contents);
 				renderPromise ??= entryType.getRenderFunction(config);
 				const render = await renderPromise;
@@ -151,11 +151,8 @@ export function singleFileI18n({ base }: SingleFileI18nOptions) {
 					const localeData = {
 						...baseData,
 						...overrides,
-						translated: locale === defaultLocale || sections.has(locale),
-						partial:
-							locale !== defaultLocale &&
-							!sections.has(locale) &&
-							Object.keys(overrides).length > 0,
+						translated: sections.has(locale),
+						partial: !sections.has(locale) && Object.keys(overrides).length > 0,
 					};
 					const localeBody = sections.get(locale) ?? defaultBody;
 
@@ -252,22 +249,4 @@ async function walk(dir: string): Promise<string[]> {
 		else out.push(full);
 	}
 	return out;
-}
-
-/** "a<!-- locale:zh -->b" → Map{ __default__: "a", zh: "b" } */
-function splitBodyByLocale(body: string): Map<string, string> {
-	const map = new Map<string, string>();
-	const marker = /<!--\s*locale:([\w-]+)\s*-->/g;
-	const segments: { locale: string; text: string }[] = [];
-	let current = "__default__";
-	let last = 0;
-	for (const match of body.matchAll(marker)) {
-		segments.push({ locale: current, text: body.slice(last, match.index) });
-		current = match[1] ?? current;
-		last = match.index + match[0].length;
-	}
-	segments.push({ locale: current, text: body.slice(last) });
-	for (const segment of segments)
-		map.set(segment.locale, (map.get(segment.locale) ?? "") + segment.text);
-	return map;
 }

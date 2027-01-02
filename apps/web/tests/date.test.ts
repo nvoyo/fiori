@@ -1,15 +1,13 @@
-import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import test from "node:test";
+import { expect, test } from "vitest";
 import { calendarDate } from "../src/lib/content/date.ts";
 
 test("frontmatter accepts real ISO calendar dates only", () => {
-	assert.equal(
-		calendarDate.parse("2024-02-29").toISOString(),
+	expect(calendarDate.parse("2024-02-29").toISOString()).toBe(
 		"2024-02-29T00:00:00.000Z",
 	);
 	for (const input of ["2026-02-29", "2026-02-30", "2026-13-01", "2026-2-01"]) {
-		assert.equal(calendarDate.safeParse(input).success, false, input);
+		expect(calendarDate.safeParse(input).success, input).toBe(false);
 	}
 });
 
@@ -29,6 +27,6 @@ test("formatted dates are identical across build host time zones", () => {
 				encoding: "utf8",
 			},
 		);
-		assert.equal(result, "Dec 12, 2026", TZ);
+		expect(result, TZ).toBe("Dec 12, 2026");
 	}
 });

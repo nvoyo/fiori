@@ -9,8 +9,10 @@
 		"dev": "astro dev --host",
 		"build": "astro build",
 		"preview": "astro preview",
-		"test": "node --test tests/*.test.mjs",
-		"test:build": "node tests/site-build.mjs",
+		"test": "vitest run --exclude tests/site-build.test.ts",
+		"test:watch": "vitest watch --exclude tests/site-build.test.ts",
+		"test:build": "vitest run tests/site-build.test.ts",
+		"test:all": "pnpm test && pnpm test:build",
 		"typecheck": "astro sync && astro check && tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.json",
 		"astro": "astro"
 	},
@@ -36,7 +38,9 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
+		"@types/node": "^26.6.11",
 		"typescript": "^6.0.3",
+		"vitest": "^5.1.2",
 		"vue-tsc": "^3.4.1"
 	}
 }

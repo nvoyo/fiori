@@ -1,6 +1,3 @@
-// @ts-check
-import { readFileSync } from "node:fs";
-
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import vue from "@astrojs/vue";
@@ -10,31 +7,13 @@ import tailwindcss from "@tailwindcss/vite";
 import templateCompilerOptions from "@tresjs/core/template-compiler-options";
 
 import { defineConfig, fontProviders } from "astro/config";
+import inlang from "../../packages/i18n/project.inlang/settings.json" with {
+	type: "json",
+};
+import { createSitemapFilter } from "./src/lib/sitemap-i18n.mts";
 
-import { sitemapI18n } from "./config/sitemap-i18n.mjs";
-
-// ---- 唯一真源：packages/i18n/project.inlang/settings.json ----
-// 加语言只改这个 json，路由 / paraglide / 语言切换器全部自动跟随。
-const inlang = JSON.parse(
-	readFileSync(
-		new URL(
-			"../../packages/i18n/project.inlang/settings.json",
-			import.meta.url,
-		),
-		"utf8",
-	),
-);
+// 路由、语言切换器与 sitemap 使用同一份语言配置。
 const { locales, baseLocale: defaultLocale } = inlang;
-
-/**
- * sitemap 与页面 hreflang 必须同一套事实：只登记真实有译文的语言。
- * `@astrojs/sitemap` 只按 URL 前缀猜语言，会把 fallback 页（如 `/ja/about/`，
- * 正文英文、canonical 指回 `/about/`）登记成 ja 版本，形成 sitemap 与页面自相矛盾。
- */
-const { filter: sitemapFilter, serialize: sitemapSerialize } = sitemapI18n({
-	baseLocale: defaultLocale,
-	locales,
-});
 
 // https://astro.build/config
 export default defineConfig({
@@ -44,14 +23,9 @@ export default defineConfig({
 		sitemap({
 			i18n: {
 				defaultLocale,
-				// astro sitemap 需要 locale → hreflang 的显式映射
-				/** @type {Record<string, string>} */
-				locales: Object.fromEntries(
-					/** @type {string[]} */ (locales).map((locale) => [locale, locale]),
-				),
+				locales: Object.fromEntries(locales.map((locale) => [locale, locale])),
 			},
-			filter: sitemapFilter,
-			serialize: sitemapSerialize,
+			filter: createSitemapFilter({ baseLocale: defaultLocale, locales }),
 		}),
 		// [DOC] https://docs.astro.build/en/guides/integrations-guide/vue/#options
 		vue(templateCompilerOptions),
