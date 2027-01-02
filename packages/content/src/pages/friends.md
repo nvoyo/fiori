@@ -5,29 +5,18 @@ pubDate: "2026-12-29"
 updatedDate: "2026-12-29"
 comments: true
 linkCards:
-  - name: Example Blog
-    url: https://example.com/
-    description: A personal blog about tech and everyday life.
-    avatar: https://example.com/avatar.png
+  - name: koto's site
+    url: https://koto.cc/
+    description: koto 的灌水站
+    avatar: https://icon.koto.cc/icon/github/kobe-koto
     translations:
       zh:
-        name: 示例博客
-        description: 写技术，也写日常。
+        name: koto's site
+        description: koto 的灌水站
       ja:
-        name: サンプルブログ
-        description: 技術と日常について書く個人ブログ。
+        name: koto's site
+        description: koto 的灌水站
 
-  - name: Example Blog 2
-    url: https://example.com/
-    description: A personal blog about tech and everyday life.
-    avatar: https://example.com/avatar.png
-    translations:
-      zh:
-        name: 示例博客2
-        description: 写技术，也写日常。
-      ja:
-        name: サンプルブログ 2
-        description: 技術と日常について書く個人ブログ。
 translations:
   zh:
     title: 友人帐
